@@ -236,7 +236,10 @@ export function scriptUser(opts: {
 function sourceMaterial(idea: any) {
   const v = idea.source_video;
   const trend = (idea.sources || []).find((x: any) => x.type === "trend");
-  if (trend) return { trending_search: trend.ref, country: trend.geo, news_headlines: (trend.news || []).map((n: any) => `${n.title} (${n.source})`) };
+  // confirmed facts given with the idea: they're true as of today and the script states them as facts (an event that happened is told as done)
+  if (trend) return { trending_search: trend.ref, country: trend.geo, news_headlines: (trend.news || []).map((n: any) => `${n.title} (${n.source})`),
+    ...(Array.isArray(trend.facts) && trend.facts.length ? { confirmed_facts: trend.facts.map((f: unknown) => String(f).slice(0, 300)).slice(0, 12),
+      use_of_facts: "These facts are confirmed and already happened. State them as facts in the script and title; never turn them into a question about the future." } : {}) };
   if (!v && !idea.transcript) return "none: only the idea's title is known";
   return { title: v?.title, description: (v?.description || "").slice(0, 1200), transcript: idea.transcript ? String(idea.transcript).slice(0, 6000) : undefined,
     top_comments: (v?.top_comments || []).slice(0, 8).map((c: any) => String(c.text || "").slice(0, 200)) };
