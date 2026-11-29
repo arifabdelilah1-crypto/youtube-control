@@ -7,6 +7,7 @@
 // questions it can't confirm are dropped. Saved on the idea as a Mix plan (ai.mix, ai.style = "quiz"): voice and render are the Mix ones.
 import { GEO } from "../video/story/geo.js";
 import { ICONS } from "../video/explainer-icons.js";
+import { EMOJI_NAMES } from "../video/emoji-names.js";
 import { claude, clean, dsJson, hashtagsOf, jsonOf } from "./illustrated.mjs";
 
 const URL_ = process.env.SUPABASE_URL;
@@ -46,7 +47,7 @@ Rules:
 - visual: the picture shown with the question, one of:
     {"type":"map","focus":["MA"],"highlight":["MA"]}  a real map (ISO codes from this list only: ${COUNTRIES.slice(0, 2500)}...). Only when it doesn't give the answer away.
     {"type":"icon","icon":"<name>"}  one of: ${ICON_LIST}
-    {"type":"emoji","emoji":"🏰"}  one emoji
+    {"type":"emoji","emoji":"<name>"}  an ANIMATED emoji, one of: ${EMOJI_NAMES.join(", ")}
 - intro_title: on screen, at most 40 characters, e.g. "3 questions que 90% des gens ratent". intro_line: what the narrator says first (one short sentence, the challenge).
 - outro_line: on screen, at most 30 characters ("Combien tu en as eu ?"). outro_cta: on screen, at most 34 characters ("Dis-le en commentaire 👇"). outro_say: what the narrator says at the end (one sentence).
 - title: the YouTube title, at most 70 characters, curious, in ${lang}. description: 2 sentences. tags: 10 search tags. hashtags: 8 hashtags about the subject.
@@ -77,7 +78,7 @@ function visualOf(v) {
     return { type: "map", focus, highlight: [].concat(v.highlight || focus).map((c) => String(c).toUpperCase()).filter((c) => GEO[c]).slice(0, 6) };
   }
   if (v.type === "icon" && ICONS[v.icon]) return { type: "icon", icon: v.icon };
-  if (v.type === "emoji" && v.emoji) return { type: "emoji", emoji: String(v.emoji).slice(0, 8) };
+  if (v.type === "emoji" && EMOJI_NAMES.includes(v.emoji)) return { type: "emoji", emoji: v.emoji };
   return null;
 }
 

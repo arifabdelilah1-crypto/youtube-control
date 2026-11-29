@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { EMOJI_NAMES } from "../video/emoji-names.js";
 // the writers know today's date (else they write about 2022 as if it were now)
 const dateNote = () => `Today is ${new Date().toISOString().slice(0, 10)}. Write as of today: earlier years are the past (never present them as current or upcoming), say "this year" only for ${new Date().getUTCFullYear()}, and never invent events after today.`;
 
@@ -43,6 +44,8 @@ Props (x, y = bottom centre unless noted, s = scale): <Door open={0..1} sign="te
   <Car color lights wheel={f*10} facing />, <Tree f />, <City y w f seed lit />, <Coin spin={f*0.2} /> (centre), <Cash n rot /> (centre),
   <Box open ribbon />, <Bag />, <Clock t={minutes} /> (centre), <Cup steam f />, <Sign text size rot /> (centre: in-scene text on a prop),
   <Bubble think={true|false} tail={-1|1} w hgt>{a small drawing or <Symbol/>}</Bubble> (centre), <Symbol kind="heart|star|check|cross|bolt|question|exclaim" color /> (centre).
+  <Emoji name="fire" s={1} /> (centre, 220 px at s=1) = an ANIMATED emoji: use 1-3 per film at the strongest emotional beats (a reaction over a
+  character's head, a punchline), never as decoration on every shot. Names (exact): ${EMOJI_NAMES.join(", ")}.
   You can also draw any extra prop yourself with SVG (<rect>, <circle>, <path>, <g transform>) using T colours and stroke={T.ink} strokeWidth={T.line}.
 Maps (real country outlines, ISO codes like "MA", "DZ", "US", "CN", "FR" or English names): <MapView W={W} H={H} focus={["MA","DZ"]} pad={0.25}
   highlight={{ MA: T.cast[0], DZ: T.cast[1] }} dim={0..1} zoom={1} pan={[dx, dy]} labels={{ MA: "name in the video's language" }} /> = a real map framed on the

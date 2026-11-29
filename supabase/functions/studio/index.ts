@@ -192,12 +192,13 @@ Deno.serve(async (req) => {
         const footage: Footage = p.footage ?? (FOOTAGE.has(prev?.footage) ? prev.footage : "video");
         const title = p.title !== undefined ? p.title : prev?.title ?? null;
         const card = p.card !== undefined ? p.card : prev?.card ?? null;
+        const emoji = p.emoji !== undefined ? p.emoji : prev?.emoji ?? null;
         const keepClip = prev?.clip && (!p.terms.length || JSON.stringify(p.terms) === JSON.stringify(prev.terms)) && footage === prev.footage;
         const candidates = keepClip ? (prev.candidates || []) : await candidatesFor([...new Set(searchTerms)], footage, aspect, need);
         const clip = keepClip ? prev.clip : null;  // picked below so scenes don't repeat the same clip
         const keepVoice = sameVoice && prev?.voice_path && prev.voice_text === p.text;
         return {
-          project_id: projectId, idx, text: p.text, terms, title, footage, card, clip, candidates, sounds: prev?.sounds || [],
+          project_id: projectId, idx, text: p.text, terms, title, footage, card, emoji, clip, candidates, sounds: prev?.sounds || [],
           voice_path: keepVoice ? prev.voice_path : null, voice_text: keepVoice ? prev.voice_text : null,
           voice_duration: keepVoice ? prev.voice_duration : null, words: keepVoice ? prev.words : null,
         };

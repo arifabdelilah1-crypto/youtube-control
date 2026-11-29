@@ -16,6 +16,7 @@ import { Overlay, SceneBody, explainerTheme, setExplainerTheme } from "./Explain
 import { Captions, Clip, NameCard, slots } from "./Main.jsx";
 import { MapView, THEMES, ThemeContext, mapPoint } from "./story/kit.js";
 import { QuizScene } from "./Quiz.jsx";
+import { setEmojiBase } from "./Emoji.jsx";
 
 const XFADE = 6;     // frames of cross-fade between two scenes
 const DRAW_ON = 10;  // frames a drawn scene takes to be drawn on
@@ -132,6 +133,7 @@ export function Mix(props) {
   const look = props.look || "glow";
   const { fps } = useVideoConfig();
   useFonts(props.assetBase);
+  setEmojiBase(props.assetBase);
   const font = rtl ? `"${ARABIC}", "${LATIN}", sans-serif` : `"${LATIN}", "${ARABIC}", sans-serif`;
   const accent = explainerTheme(look).accent;
   const cap = { ...captions, highlight: accent };

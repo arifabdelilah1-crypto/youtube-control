@@ -7,6 +7,7 @@ import { Thumbnail } from "./Thumbnail.jsx";
 import { Explainer } from "./Explainer.jsx";
 import { StoryFilm } from "./story/StoryFilm.jsx";
 import { Mix } from "./Mix.jsx";
+import { PopEmoji, setEmojiBase } from "./Emoji.jsx";
 
 // "static:sfx/x.mp3" = file shipped with the renderer bundle; anything else is a normal URL.
 const src = (u) => (u && u.startsWith("static:") ? staticFile(u.slice(7)) : u);
@@ -214,6 +215,7 @@ function Footage(props) {
   const { scenes, captions, hook, progress, sfx, music, cover, rtl, width, height, totalFrames } = props;
   const { fps } = useVideoConfig();
   useFonts(props.assetBase);
+  setEmojiBase(props.assetBase);
   const font = rtl ? `"${ARABIC}", "${LATIN}", sans-serif` : `"${LATIN}", "${ARABIC}", sans-serif`;
   const voiceEnd = scenes.length ? scenes[scenes.length - 1].from + scenes[scenes.length - 1].dur - Math.round(0.7 * fps) : 0;
   const musicVolume = (f) => {
@@ -235,6 +237,13 @@ function Footage(props) {
             </AbsoluteFill>
             {s.title ? <SceneTitle text={s.title} font={font} rtl={rtl} width={width} top={at.title} color={captions.highlight} dur={s.dur} /> : null}
             {s.card ? <NameCard card={s.card} font={font} rtl={rtl} width={width} top={at.card} accent={captions.highlight} /> : null}
+            {/* an animated emoji at the scene's key moment: pops in top right for its first ~3 s */}
+            {s.emoji ? (
+              <Sequence from={4} durationInFrames={Math.max(20, Math.min(s.dur - 4, Math.round(fps * 3)))} layout="none">
+                <div style={{ position: "absolute", top: height * (width > height ? 0.08 : 0.13), [rtl ? "left" : "right"]: width * 0.06 }}>
+                  <PopEmoji name={s.emoji} size={Math.round(Math.min(width, height) * 0.26)} dur={Math.max(20, Math.min(s.dur - 4, Math.round(fps * 3)))} />
+                </div>
+              </Sequence>) : null}
             {captions.enabled ? <Captions groups={s.groups} cfg={captions} rtl={rtl} font={font} height={height} /> : null}
             {s.voiceUrl ? <Html5Audio src={s.voiceUrl} /> : null}
           </Sequence>

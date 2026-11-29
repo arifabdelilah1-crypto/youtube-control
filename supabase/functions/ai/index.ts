@@ -17,6 +17,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { aiRunsStatus, capMessage } from "../_shared/ai_cap.ts";
 import { BLUEPRINT_SYSTEM, BRIEF_SYSTEM, CHECK_CLIPS_SYSTEM, HOOKS_SYSTEM, LENGTHS, type LengthKey, PICK_CLIPS_SYSTEM, PICK_SOUNDS_SYSTEM, PICK_TRENDS_SYSTEM, REVIEW_SYSTEM, SCRIPT_SYSTEM, TRANSLATE_SYSTEM, blueprintUser, reviewUser, scriptUser } from "./prompts.ts";
+import { EMOJI_NAMES } from "./emoji-names.ts";
+const EMOJI_SET = new Set(EMOJI_NAMES);
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -130,7 +132,7 @@ const dateNote = () => `Today is ${new Date().toISOString().slice(0, 10)}. Write
 
 // a voice line never keeps a block label or [footage words]: they would be read aloud (likelier when improving a draft that has them)
 const voice = (s: unknown) => clean(s, 600).replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").replace(/\s+([.,!?…])/g, "$1")
-  .replace(/^(TITLE|VO|VOICE|FOOTAGE|CARD)\s*:\s*/i, "").trim();
+  .replace(/^(TITLE|VO|VOICE|FOOTAGE|CARD|EMOJI)\s*:\s*/i, "").trim();
 export const voWords = (script: string) => script.split("\n").filter((l) => l.startsWith("VO: ")).map((l) => l.slice(4)).join(" ").split(/\s+/).filter(Boolean).length;
 export function toScript(scenes: any[]): string {
   return (scenes || []).map((s) => {
@@ -145,6 +147,7 @@ export function toScript(scenes: any[]): string {
       const colors = (Array.isArray(s.card.colors) ? s.card.colors : []).filter((c: string) => HEX.test(c)).slice(0, 2);
       lines.push(`CARD: ${clean(s.card.name, 40).replace(/[|#]/g, "")} | ${clean(s.card.stat, 30).replace(/[|#]/g, "")}${colors.length ? " | " + colors.join(" ") : ""}`);
     }
+    if (EMOJI_SET.has(s.emoji)) lines.push(`EMOJI: ${s.emoji}`);
     return lines.join("\n");
   }).filter((b) => /VO: \S/.test(b)).join("\n\n");
 }

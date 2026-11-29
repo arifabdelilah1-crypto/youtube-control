@@ -472,7 +472,9 @@ async function renderVideo(projectId, ideaId) {
   // the licences need these lines in the description (a drawn Explainer shows no footage or photo: only the music is credited)
   const drawnOnly = ["explainer", "story"].includes(project.settings?.style);
   const idea = await one("ideas", ideaId);
-  await rest("PATCH", "ideas", `?id=eq.${ideaId}`, { video_description: withCredits(idea.video_description || "", creditsText(drawnOnly ? [] : scenes, project.settings?.music, drawnOnly ? null : project.settings?.thumbnail)) });
+  await rest("PATCH", "ideas", `?id=eq.${ideaId}`, { video_description: withCredits(idea.video_description || "", creditsText(drawnOnly ? [] : scenes, project.settings?.music, drawnOnly ? null : project.settings?.thumbnail,
+    // animated emoji (CC BY): a quiz always shows some, a Story film when its code draws one
+    !!project.settings?.mix?.quiz || /<Emoji\b/.test(String(project.settings?.story?.code || "")))) });
   let lastError = "";
   for (let attempt = 0; attempt < 2; attempt++) {
     const started = await call("studio", { action: "render", project_id: projectId });

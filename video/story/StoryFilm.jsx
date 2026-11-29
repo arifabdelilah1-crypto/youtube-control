@@ -9,6 +9,7 @@ import { AbsoluteFill, Html5Audio, Sequence, interpolate, useCurrentFrame, useVi
 import { ARABIC, LATIN, useFonts } from "../fonts.js";
 import { THEMES, ThemeContext } from "./kit.js";
 import { compileFilm, wordsOf } from "./compile.js";
+import { setEmojiBase } from "../Emoji.jsx";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" };
 
@@ -17,6 +18,7 @@ export function StoryFilm(props) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   useFonts(props.assetBase);
+  setEmojiBase(props.assetBase);
   const look = THEMES[props.story?.look] ? props.story.look : "noir";
   const T = THEMES[look];
   const words = React.useMemo(() => wordsOf(scenes, fps), [scenes, fps]);

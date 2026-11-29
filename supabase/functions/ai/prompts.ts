@@ -1,3 +1,4 @@
+import { EMOJI_NAMES } from "./emoji-names.ts";
 // Prompts for the outlier -> blueprint -> script pipeline. Outputs are strict JSON.
 
 // Script lengths. min is the fewest words of voice-over that still counts as this length.
@@ -31,7 +32,8 @@ const SCENES_SHAPE = `"scenes": [
     {"title": "optional big on-screen text, 1-4 words, or empty string",
      "vo": "what the narrator says in this scene, in the target language",
      "footage": [{"kind": "video | image", "q": "search words"}],
-     "card": null or {"name": "real person or thing", "stat": "short stat or label", "colors": ["#RRGGBB", "#RRGGBB"]}}
+     "card": null or {"name": "real person or thing", "stat": "short stat or label", "colors": ["#RRGGBB", "#RRGGBB"]},
+     "emoji": null or "one animated emoji name from the list"}
   ]`;
 
 const BRIEF_SHAPE = `"brief": {
@@ -54,7 +56,9 @@ const FOOTAGE_RULES = `Footage rules (the editor searches stock sites, and a per
   objects: "Lamine Yamal", "Santiago Bernabeu stadium", "Dacia Sandero". Use image for any scene about a real person, team, car or place.
 - 2 footage entries per scene, the most important first: a precise one, then a safer, more general one in case the first finds nothing.
 - All scenes of a video share one visual world. Don't jump between unrelated subjects from one scene to the next.
-- card: use it when a scene introduces a real person or a key number (name + stat); colors are the person's team or brand colors, else null.`;
+- card: use it when a scene introduces a real person or a key number (name + stat); colors are the person's team or brand colors, else null.
+- emoji: an animated emoji that pops in at the scene's key moment (shock, a punchline, a big number, a warning, a win). Use it on about 1 scene in 3,
+  never twice in a row, and pick the one that matches the feeling exactly. Names (exact spelling): ${EMOJI_NAMES.join(", ")}. Otherwise null.`;
 
 const SPOKEN_RULES = `Spoken text rules:
 - "vo" is read aloud exactly as written by a text-to-speech voice. So no labels such as "Teacher:" or "Backbencher 1:", no stage directions,

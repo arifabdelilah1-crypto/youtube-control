@@ -4,6 +4,7 @@
 // works in every look: noir (cinematic night), paper (storybook), pop (bright comic), atlas (talking maps).
 import React from "react";
 import { GEO } from "./geo.js";
+import { AnimatedEmoji } from "../Emoji.jsx";
 
 const h = React.createElement;
 
@@ -439,6 +440,12 @@ export function Symbol({ x = 0, y = 0, s = 1, kind = "heart", color }) {
   if (kind === "question" || kind === "exclaim") return G_(x, y, s, 0, h("text", { y: 30, textAnchor: "middle", fontSize: 110, fontWeight: 900, fill: color || T.ink, fontFamily: "Inter, sans-serif" }, kind === "question" ? "?" : "!"));
   const line = kind === "check" || kind === "cross";
   return G_(x, y, s, 0, h("path", { d, fill: line ? "none" : c, stroke: line ? (color || (kind === "check" ? T.good : T.danger)) : T.ink, strokeWidth: line ? T.line * 2 : T.line * 0.8, strokeLinecap: "round", strokeLinejoin: "round" }));
+}
+
+/** An animated emoji (Noto, looping) centred on x, y; s = 1 is 220 px. Names: video/emoji-names.js. */
+export function Emoji({ x = 0, y = 0, s = 1, name = "fire" }) {
+  const size = 220 * s;
+  return h("foreignObject", { x: x - size / 2, y: y - size / 2, width: size, height: size }, h(AnimatedEmoji, { name, size }));
 }
 
 // ---------- sets ----------

@@ -7,6 +7,7 @@
 import React from "react";
 import { AbsoluteFill, Html5Audio, Sequence, interpolate, staticFile } from "remotion";
 import { ICONS } from "./explainer-icons.js";
+import { AnimatedEmoji, PopEmoji, hasEmoji } from "./Emoji.jsx";
 import { MapView, THEMES, ThemeContext } from "./story/kit.js";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" };
@@ -69,6 +70,7 @@ function Picture({ v, frame, w, h }) {
       </svg>
     );
   }
+  if (v.type === "emoji" && hasEmoji(v.emoji)) return <AnimatedEmoji name={v.emoji} size={Math.min(w, h) * 0.95} />;
   if (v.type === "emoji" && v.emoji) return <div style={{ width: w, height: h, display: "flex", alignItems: "center", justifyContent: "center", fontSize: Math.min(w, h) * 0.7 }}>{String(v.emoji).slice(0, 8)}</div>;
   return null;
 }
@@ -117,6 +119,8 @@ export function QuizScene({ s, frame, fps, width: W, height: H, font, rtl, asset
           <div style={{ fontSize: (big.length > 40 ? 92 : 112) * u, fontWeight: 800, lineHeight: 1.08, textShadow: "0 8px 0 rgba(0,0,0,.35)", textTransform: "uppercase" }}>{big}</div>
           {small ? <div style={{ marginTop: 44 * u, fontSize: 56 * u, fontWeight: 800, color: C.gold, opacity: interpolate(frame, [10, 20], [0, 1], clamp) }}>{small}</div> : null}
         </div>
+        {phase === "outro" ? <div style={{ position: "absolute", top: H * 0.74, left: W / 2 - 110 * u }}><PopEmoji name="pointDown" size={220 * u} dur={s.dur} /></div> : null}
+        {phase === "intro" ? <div style={{ position: "absolute", top: H * 0.1, left: W / 2 - 120 * u }}><PopEmoji name="thinkingFace" size={240 * u} dur={s.dur} /></div> : null}
         {phase === "outro" && d.total ? (
           <div style={{ ...base, top: H * 0.62, display: "flex", justifyContent: "center", gap: 22 * u }}>
             {Array.from({ length: d.total }, (_, k) => <div key={k} style={{ width: 110 * u, height: 110 * u, borderRadius: 999, background: C.gold, color: C.ink, fontSize: 60 * u, fontWeight: 800,
@@ -173,6 +177,8 @@ export function QuizScene({ s, frame, fps, width: W, height: H, font, rtl, asset
           width: ringSize, height: ringSize }}>
           <Countdown frame={frame} start={s.voiceFrames} frames={hold} fps={fps} size={ringSize} font={font} />
         </div>) : null}
+      {reveal ? <div style={{ position: "absolute", top: L.optY + answer * (L.optH + L.gap) - L.optH * 0.55, [rtl ? "left" : "right"]: L.optX - L.optH * 0.2 }}>
+        <PopEmoji name="partyPopper" size={L.optH * 1.6} dur={s.dur} /></div> : null}
       {reveal && d.fact ? (
         // the fact goes where the picture was (the bottom of a Short is under YouTube's own title and buttons)
         <div style={{ position: "absolute", left: L.picX, top: hasPic ? L.picY : L.optY - 40 * u - 230 * u, width: L.picW, height: hasPic ? L.picH : 230 * u, display: "flex", alignItems: "center", justifyContent: "center",

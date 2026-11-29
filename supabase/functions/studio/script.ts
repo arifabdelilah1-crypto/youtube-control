@@ -8,9 +8,9 @@
 // A field the script doesn't mention is left undefined, so a rebuild keeps what was set in the editor.
 export type Footage = "video" | "image" | "both";
 export type Card = { name: string; stat: string; colors: string[] };
-export type ParsedScene = { text: string; terms: string[]; title?: string | null; footage?: Footage; card?: Card | null };
+export type ParsedScene = { text: string; terms: string[]; title?: string | null; footage?: Footage; card?: Card | null; emoji?: string | null };
 
-const KEY = /^(TITLE|VO|VOICE|FOOTAGE|CARD)\s*:\s*(.*)$/i;
+const KEY = /^(TITLE|VO|VOICE|FOOTAGE|CARD|EMOJI)\s*:\s*(.*)$/i;
 const KIND = /^(images?|photos?|pictures?|videos?|clips?)\s*:\s*(.+)$/i;
 const HEX = /#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/gi;
 const MAX_TERMS = 4;
@@ -94,6 +94,9 @@ export function parseScript(script: string): ParsedScene[] {
       setTerms(splitTerms(val));
     } else if (key === "CARD") {
       cur.card = parseCard(val);
+    } else if (key === "EMOJI") {
+      // an animated emoji (video/emoji-names.js) that pops in at the scene's key moment
+      cur.emoji = /^[a-zA-Z]{2,40}$/.test(val.trim()) ? val.trim() : null;
     }
   }
   push(out, cur);

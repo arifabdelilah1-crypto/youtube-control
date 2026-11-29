@@ -1,6 +1,8 @@
+import { EMOJI_NAMES } from "./emoji-names.js";
 // Shared by the browser editor and the final renderer: turns a project + its scenes into
 // the props of the <Main> composition (frame positions, captions groups, audio, style).
 
+const EMOJI_SET = new Set(EMOJI_NAMES);
 export const FPS = 30;
 export const SIZES = { "9:16": [1080, 1920], "16:9": [1920, 1080], "1:1": [1080, 1080] };
 export const SCENE_GAP = 0.12;   // seconds of breath between two voice lines
@@ -90,9 +92,12 @@ export function sceneSounds(scene) {
 }
 
 /** Credit lines for footage and music that get one. Empty string when none. */
-export function creditsText(scenes, music, thumbnail) {
+export const EMOJI_CREDIT = "- Animated emoji: Noto Emoji Animation by Google, CC BY 4.0: https://googlefonts.github.io/noto-emoji-animation/";
+export function creditsText(scenes, music, thumbnail, emoji = false) {
   const seen = new Set();
   const lines = [];
+  // the animated emoji's licence asks for a credit
+  if (emoji || scenes.some((s) => EMOJI_SET.has(s.emoji))) lines.push(EMOJI_CREDIT);
   const track = foundMusic(music);
   if (track) lines.push(`- Music: "${track.title}" by ${track.author}, ${track.license}, via Jamendo: ${track.page}`);
   const pictured = thumbnail?.image && creditOf(thumbnail.image);
@@ -243,6 +248,7 @@ export function buildProps(project, scenes, urls = {}) {
     const card = s.card?.name ? { name: s.card.name, stat: parseStat(s.card.stat), colors: (s.card.colors || []).filter(Boolean).slice(0, 2) } : null;
     const scene = {
       id: s.id, from, dur, text: s.text,
+      emoji: EMOJI_SET.has(s.emoji) ? s.emoji : null,
       title: settings.titles.enabled && s.title ? s.title : null,
       card,
       voiceUrl: voiceOk ? urls.voice[s.id] : null,
