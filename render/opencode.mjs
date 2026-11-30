@@ -2,7 +2,7 @@
 // Instead of one answer that may not compile, OpenCode works like a developer in a small folder: it writes film.jsx, runs our check
 // (node check.mjs: the same locked-down render/story_check.mjs), reads the error and fixes its code until the check passes.
 // Needs the `opencode` command (npm i -g opencode-ai, done in the "Generate video" workflow) and DEEPSEEK_API_KEY.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -13,7 +13,7 @@ const CONFIG = (model) => ({
   $schema: "https://opencode.ai/config.json",
   model: `deepseek/${model}`,
   // it works alone in its folder: it may edit files and run commands there, never fetch the web
-  permission: { edit: "allow", bash: "allow", webfetch: "deny" },
+  permission: { edit: "allow", bash: "allow", webfetch: "deny", external_directory: "allow" },
   provider: {
     deepseek: {
       npm: "@ai-sdk/openai-compatible", name: "DeepSeek",
@@ -77,6 +77,8 @@ export async function opencodeFilm({ ROOT, rules, data, lines, aspect = "9:16", 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opencode-film-"));
   const { runCheck } = await import("./story.mjs");
   fs.writeFileSync(path.join(dir, "opencode.json"), JSON.stringify(CONFIG(model), null, 2));
+  // its own little project (OpenCode treats a folder outside a project as "external" and refuses to write there)
+  spawnSync("git", ["init", "-q"], { cwd: dir });
   fs.writeFileSync(path.join(dir, "AGENTS.md"), rules);
   fs.writeFileSync(path.join(dir, "task.json"), JSON.stringify({ ...data, narration_lines: lines }, null, 2));
   fs.writeFileSync(path.join(dir, "lines.json"), JSON.stringify(lines));
@@ -94,7 +96,7 @@ process.exit(r.ok ? 0 : 1);
   try {
     for (let t = 0; t < tries; t++) {
       const message = t === 0 ? TASK : `${TASK}\n\nfilm.jsx still fails the check:\n${last}\nFix it (rewrite it shorter and simpler if needed) and run node check.mjs until it prints OK.`;
-      const res = await run("opencode", ["run", "--format", "json", "--model", `deepseek/${model}`, ...(t ? ["--continue"] : []), message],
+      const res = await run("opencode", ["run", "--format", "json", "--dir", dir, "--model", `deepseek/${model}`, ...(t ? ["--continue"] : []), message],
         { cwd: dir, env: { ...process.env, DEEPSEEK_API_KEY: dsKey, OPENCODE_DISABLE_AUTOUPDATE: "1" } }, 15 * 60e3);
       const u = tokensOf(res.out);
       usage.input_tokens += u.input_tokens; usage.output_tokens += u.output_tokens;
