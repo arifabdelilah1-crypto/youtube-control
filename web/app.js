@@ -384,7 +384,7 @@ const MAKE_STYLES = {
     looks: [["glow", "Glow"], ["clean", "Clean"], ["comic", "Comic"], ["neon", "Neon"], ["sunset", "Sunset"], ["whiteboard", "Whiteboard"]] },
   quiz: { label: "Quiz", hint: "3 questions with a countdown and the answer. All coded, every answer checked by Claude.", cost: 0.01, looks: null },
   story: { label: "Story stick", hint: "A stick-figure film Claude draws in code. Best for stories and \"what if\".", cost: 0.3,
-    looks: [["noir", "Noir (night, cinematic)"], ["paper", "Storybook"], ["pop", "Pop (bright comic)"], ["atlas", "Talking maps (countries as characters)"]] },
+    looks: [["noir", "Noir (night, cinematic)"], ["paper", "Storybook"], ["pop", "Pop (bright comic)"], ["atlas", "Talking maps (countries as characters)"], ["islamic", "Islamic (moral stories)"]] },
 };
 const LANG_NAMES_UI = { en: "English", fr: "French", de: "German", es: "Spanish", ar: "Arabic", it: "Italian", pt: "Portuguese", nl: "Dutch" };
 const PLATFORM_LABELS = { youtube: "YouTube", tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram", twitter: "X", pinterest: "Pinterest" };
@@ -1349,6 +1349,8 @@ const ANIM_LOOKS = {
   noir: { label: "Story · Noir", story: true, text: "A cinematic stick-figure story: Claude writes it and draws every shot in code. Night sets, one warm light per shot, grain. The ideas are acted out, never written on screen." },
   paper: { label: "Story · Storybook", story: true, text: "The same kind of story drawn like a picture book: warm paper, soft colours, hand-drawn lines that gently move." },
   pop: { label: "Story · Pop", story: true, text: "A bold comic version: bright flat colours, thick outlines, halftone dots and outlined subtitles." },
+  // the Islamic look (render/story.mjs ISLAMIC_RULES): moral stories; prophets, angels and companions are never drawn
+  islamic: { label: "Story · Islamic", story: true, text: "A warm moral story from Islamic tradition or everyday Muslim life: mosques, lanterns, arches and palm trees, characters in hijab and kufi. Each film is built around one moral, said in the last line and shown at the end. Prophets, angels and companions are never drawn (only places, light and nature), sources only when authentic. No music." },
   atlas: { label: "Story · Talking maps", story: true, text: "Countries are the characters: real maps light up as each country is named, and the countries themselves talk, react and act out the facts (borders, trade, alliances). Best for “A vs B” subjects like Morocco vs Algeria or USA vs China. DeepSeek writes the narration, Claude draws the film." },
   // Illustrated (render/illustrated.mjs): a 10-25 minute documentary of painted scenes (Alibaba), coded maps and icons, real photos
   illustrated: { label: "Illustrated documentary (10-25 min)", illustrated: true, text: "A long YouTube documentary told by a narrator: painted scenes with our stick-figure character (Alibaba paints them), real maps with routes and dates, big-word icon scenes and a few real photos. A new picture every 5 s in the first minute, then every 12-18 s. DeepSeek writes the narration, Claude plans the pictures. 16:9 only. About $2-4 a video, mostly the paintings." },
@@ -1438,6 +1440,10 @@ VIEWS.animation = async () => {
   // a YouTube video is usually the long one, a Short the short one
   f.aspect.addEventListener("change", () => { fillLengths(f.aspect.value === "16:9" ? "long3" : "short45"); showFormat(); showCost(); });
   f.model = h("select", { id: "a-model", class: "field" }, Object.entries(EXPLAINER_MODELS).map(([v, m]) => h("option", { value: v, selected: animUi.model === v, text: m.label })));
+  // Story films: who codes the film. OpenCode (open-source coding agent) + DeepSeek writes, checks and fixes its own film, without Claude
+  f.writer = h("select", { id: "a-writer", class: "field" }, [["claude", "Claude"], ["opencode", "OpenCode + DeepSeek (test)"]]
+    .map(([v, t]) => h("option", { value: v, selected: (animUi.writer || "claude") === v, text: t })));
+  f.writer.addEventListener("change", () => { animUi.writer = f.writer.value; });
   f.voice = h("select", { id: "a-voice", class: "field" });
   // Illustrated: the two cost levers
   f.share = h("select", { id: "a-share", class: "field" }, [["0.85", "85% paintings (richest)"], ["0.75", "75% paintings"], ["0.6", "60% paintings"], ["0.5", "50% paintings"], ["0.4", "40% paintings (cheapest)"]]
@@ -1519,7 +1525,7 @@ VIEWS.animation = async () => {
       }
       await aiCall({ action: "start", idea_id: id, channel_id: f.channel.value, options: {
         look: isMix ? f.mixLook.value : isDoc ? "glow" : animUi.look, ai_model: f.model.value, aspect: isDoc ? "16:9" : f.aspect.value, language: f.language.value || null, length: f.length.value, voice: f.voice.value || null,
-        music: isDoc ? false : f.music.checked, keep_script: false, publish: f.next.checked ? "next" : "ask", ...(isMix ? { video_style: "mix" } : isDoc ? { video_style: "illustrated", paint_share: Number(f.share.value), rhythm: f.rhythm.value } : {}) } }, ANIM_LOOKS[animUi.look]?.story ? "story" : "explainer");
+        music: isDoc ? false : f.music.checked, keep_script: false, publish: f.next.checked ? "next" : "ask", ...(ANIM_LOOKS[animUi.look]?.story ? { writer: f.writer.value } : {}), ...(isMix ? { video_style: "mix" } : isDoc ? { video_style: "illustrated", paint_share: Number(f.share.value), rhythm: f.rhythm.value } : {}) } }, ANIM_LOOKS[animUi.look]?.story ? "story" : "explainer");
       toast("Making your animation");
       f.subject.value = ""; f.idea.value = "";
       await reload();
@@ -1531,6 +1537,7 @@ VIEWS.animation = async () => {
     h("div", { class: "form-grid anim-subject" }, field("a-subject", "Subject", f.subject), field("a-idea", "Or one of your ideas", f.idea)),
     h("div", { class: "form-grid" }, field("a-channel", "Network", f.channel), field("a-language", "Language", f.language), field("a-aspect", "Format", f.aspect, formatNote), field("a-length", "Length", f.length)),
     h("div", { class: "form-grid" }, field("a-model", "AI that writes and draws it", f.model, cost), field("a-voice", "Voice", f.voice)),
+    h("div", { class: "form-grid" }, field("a-writer", "Story films: film writer", f.writer, h("p", { class: "muted small", style: "margin:0", text: "OpenCode is an open-source coding agent: with DeepSeek it writes the film, runs our check and fixes it itself. Much cheaper than Claude; we're testing its quality." }))),
     h("div", { class: "gen-checks" },
       h("label", { class: "row ed-check" }, f.music, " Background music that fits the subject"),
       h("label", { class: "row ed-check" }, f.next, " Schedule it in the next free slot if every check passes")),
@@ -4139,7 +4146,7 @@ VIEWS.campaign = async (route) => {
   // the style: stock footage with a narrator (DeepSeek writes the script), or a Story stick film (Claude writes the story and draws it)
   let mkStyle = "stock", mkLook = "noir";
   const styleBox = h("div", {}), lookBox = h("div", {});
-  const pickLook = (v) => { mkLook = v; lookBox.replaceChildren(seg([["noir", "Noir"], ["paper", "Storybook"], ["pop", "Pop"], ["atlas", "Talking maps"]], mkLook, pickLook, "Story look")); };
+  const pickLook = (v) => { mkLook = v; lookBox.replaceChildren(seg([["noir", "Noir"], ["paper", "Storybook"], ["pop", "Pop"], ["atlas", "Talking maps"], ["islamic", "Islamic"]], mkLook, pickLook, "Story look")); };
   const pickStyle = (v) => { mkStyle = v; styleBox.replaceChildren(seg([["stock", "Stock footage"], ["story", "Story stick"]], mkStyle, pickStyle, "Style")); lookWrap.hidden = v !== "story"; styleNote.textContent = STYLE_NOTES[v]; };
   const STYLE_NOTES = { stock: "DeepSeek writes each script with the campaign's rules; the video uses stock footage and a narrator.",
     story: "Claude writes a stick-figure story with the campaign's rules and draws its film (about $0.30 a video, a few minutes each)." };

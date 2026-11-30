@@ -18,6 +18,10 @@ jobs:
           cache: npm
       - name: Install packages (the Story style's film check uses React and sucrase)
         run: npm ci --no-audit --no-fund
+      - name: OpenCode (the open-source coding agent that can write Story films with DeepSeek)
+        continue-on-error: true  # only the videos that ask for it need it
+        timeout-minutes: 3
+        run: npm i -g --silent opencode-ai@1.19.6 && opencode --version
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

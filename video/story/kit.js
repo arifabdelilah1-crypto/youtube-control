@@ -474,11 +474,11 @@ export function Mosque({ x = 0, y = 0, s = 1, color, night = true }) {
     h("rect", { key: 1, x: -170, y: -230, width: 340, height: 230, fill: c, ...k }),
     h("path", { key: 2, d: "M -130 -230 Q -130 -390 0 -410 Q 130 -390 130 -230 Z", fill: T.cast[0], ...k }),
     h("path", { key: 3, d: "M 0 -410 L 0 -450", stroke: T.ink, strokeWidth: T.line }),
-    h("path", { key: 4, d: "M 8 -468 A 16 16 0 1 0 8 -436 A 12 12 0 1 1 8 -468 Z", fill: T.money }),
+    h("path", { key: 4, d: "M 8 -468 A 16 16 0 1 0 8 -436 A 20 20 0 0 1 8 -468 Z", fill: T.money }),
     h("rect", { key: 5, x: 190, y: -470, width: 56, height: 470, fill: c, ...k }),
     h("rect", { key: 6, x: 180, y: -380, width: 76, height: 18, fill: c, ...k }),
     h("path", { key: 7, d: "M 190 -470 L 218 -540 L 246 -470 Z", fill: T.cast[0], ...k }),
-    h("path", { key: 8, d: "M 226 -556 A 12 12 0 1 0 226 -532 A 9 9 0 1 1 226 -556 Z", fill: T.money }),
+    h("path", { key: 8, d: "M 226 -556 A 12 12 0 1 0 226 -532 A 15 15 0 0 1 226 -556 Z", fill: T.money }),
     ...[-100, 0, 100].map((wx) => h("path", { key: `w${wx}`, d: `M ${wx - 24} -40 L ${wx - 24} -130 Q ${wx} -170 ${wx + 24} -130 L ${wx + 24} -40 Z`, fill: win, ...k })),
   ]);
 }
@@ -510,7 +510,7 @@ export function Arch({ x = 0, y = 0, s = 1, w = 300, hgt = 420, fill, inside }) 
 export function Crescent({ x = 0, y = 0, s = 1, color }) {
   const T = useTheme();
   return G_(x, y, s, -20, [
-    h("path", { key: 1, d: "M 20 -60 A 60 60 0 1 0 20 60 A 46 46 0 1 1 20 -60 Z", fill: color || T.glow }),
+    h("path", { key: 1, d: "M 20 -60 A 60 60 0 1 0 20 60 A 75 75 0 0 1 20 -60 Z", fill: color || T.glow }),
     h("path", { key: 2, d: STAR8, transform: "translate(60 -10) scale(0.7)", fill: color || T.glow }),
   ]);
 }
