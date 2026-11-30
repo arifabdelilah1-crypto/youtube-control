@@ -62,3 +62,13 @@ for v in VOICES:
 ek = key("elevenlabs")
 if ek: eleven(ek)
 print(sorted(p.name for p in OUT.iterdir()))
+# a quick listen: what the first seconds of each clip say (an instruction read aloud would show here)
+try:
+    from faster_whisper import WhisperModel
+    m = WhisperModel("small", device="cpu", compute_type="int8")
+    for p in sorted(OUT.glob("*.mp3")):
+        segs, info = m.transcribe(str(p), language=None, vad_filter=True)
+        text = " ".join(s.text for s in segs)
+        print("HEARD", p.name, info.language, text[:160])
+except Exception as e:
+    print("listen failed", e)
