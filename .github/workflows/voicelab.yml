@@ -1,0 +1,29 @@
+# Voice listening test (collectors/voice_lab.py): the same text read by several voices, as MP3s in the run's artifact.
+name: Voice lab
+on:
+  workflow_dispatch:
+    inputs:
+      lab:
+        description: "JSON: {text, style, voices, model, edge}"
+        required: false
+        default: "{}"
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q edge-tts==7.3.1 && (command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg))
+      - name: Voices
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LAB: ${{ inputs.lab }}
+        run: python collectors/voice_lab.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-lab
+          path: voice_lab/
