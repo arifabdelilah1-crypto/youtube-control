@@ -7,6 +7,8 @@ on:
         description: "JSON: {text, style, voices, model, edge}"
         required: false
         default: "{}"
+permissions:
+  contents: write
 jobs:
   lab:
     runs-on: ubuntu-latest
@@ -27,3 +29,8 @@ jobs:
         with:
           name: voice-lab
           path: voice_lab/
+      - name: Keep the samples on the voicelab branch (easy to fetch and listen)
+        run: |
+          git config user.name "voice-lab" && git config user.email "voice-lab@users.noreply.github.com"
+          git checkout --orphan voicelab && git rm -rq --cached . && git clean -fdq -e voice_lab
+          git add voice_lab && git commit -qm "Voice lab samples ${{ github.run_id }}" && git push -qf origin voicelab
