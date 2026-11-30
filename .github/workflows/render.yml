@@ -41,8 +41,8 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/mpt
           RENDER_BACKUP: ${{ github.workspace }}/render-output.mp4
         run: python collectors/render_job.py "${{ github.event.inputs.job_id }}"
-      - name: Keep a backup copy of the video (7 days)
-        if: always()
+      - name: Keep the video on GitHub (7 days) when it is too big for the video stores
+        if: always() && hashFiles('artifact-needed') != ''  # render/render.mjs writes it; stored videos don't fill GitHub
         uses: actions/upload-artifact@v4
         with:
           name: video-${{ github.event.inputs.job_id }}

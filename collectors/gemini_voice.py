@@ -1,0 +1,94 @@
+"""Voice-over with Google Gemini TTS (voices like "gemini-Orus-Male"): far more natural than Edge TTS, above all in Arabic.
+
+The key is the one saved in the dashboard (Settings -> AI keys -> Gemini), read with the service role (ai_key_for).
+Gemini 3.1 Flash TTS first; when its quota is used up (429) or it fails, Gemini 2.5 Flash TTS. Gemini gives no word timings,
+so faster-whisper listens to the result and the script's own words are timed from it (supertonic_voice.word_timings).
+"""
+from __future__ import annotations
+
+import base64
+import json
+import re
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from common import SUPABASE_KEY, SUPABASE_URL, log
+from supertonic_voice import TRIM, word_timings
+
+VOICE_RE = re.compile(r"^gemini-([A-Z][a-z]+)(-(Male|Female))?$")
+MODELS = ["gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]
+LANGS = {"ar": "Modern Standard Arabic (فصحى), with correct, clear pronunciation", "en": "English", "fr": "French", "es": "Spanish",
+         "de": "German", "it": "Italian", "pt": "Portuguese", "nl": "Dutch"}
+# how it reads (the network's voice style): the instruction before the text, never read aloud
+STYLES = {
+    "natural": "like a warm, gripping storyteller on a YouTube channel: natural rhythm, real emotion, short dramatic pauses at the commas and full stops, never robotic",
+    "dark": "like a calm, low, suspenseful narrator of a mystery story: slow, tense, short pauses before the reveals",
+    "deep": "like a deep, confident documentary narrator: steady, clear and serious",
+    "energetic": "like an energetic, excited YouTube Shorts narrator: fast, punchy, smiling",
+}
+_key: str | None = None
+_dead: set[str] = set()  # models whose quota ran out in this job: skipped for the next lines
+
+
+def is_gemini(voice: str | None) -> bool:
+    return bool(VOICE_RE.match(voice or ""))
+
+
+def _api_key() -> str:
+    global _key
+    if _key is None:
+        req = urllib.request.Request(f"{SUPABASE_URL}/rest/v1/rpc/ai_key_for", data=json.dumps({"p_provider": "gemini"}).encode(),
+                                     headers={"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}", "Content-Type": "application/json"})
+        _key = json.loads(urllib.request.urlopen(req, timeout=30).read()) or ""
+    if not _key:
+        raise RuntimeError("Gemini voices need the Gemini key: add it in Settings -> AI keys.")
+    return _key
+
+
+def _pcm(text: str, voice: str, lang: str, style: str) -> tuple[bytes, str]:
+    """Raw 24 kHz mono 16-bit audio and the model that made it."""
+    prompt = f"Read the following text aloud in {LANGS.get(lang, lang)}, {STYLES.get(style, STYLES['natural'])}. Read only the text, exactly as written:\n\n{text}"
+    body = {"contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
+    last = None
+    for model in [m for m in MODELS if m not in _dead] or MODELS[-1:]:
+        for attempt in range(4):
+            req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                                         data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": _api_key()})
+            try:
+                data = json.loads(urllib.request.urlopen(req, timeout=180).read())
+                part = data["candidates"][0]["content"]["parts"][0]["inlineData"]
+                return base64.b64decode(part["data"]), model
+            except urllib.error.HTTPError as e:
+                msg = e.read().decode(errors="replace")[:300]
+                last = f"{model} {e.code}: {msg}"
+                if e.code == 429 and ("PerDay" in msg or "quota" in msg.lower()) and model != MODELS[-1]:
+                    _dead.add(model); log(f"{model}: quota used up, using {MODELS[-1]}"); break
+                if e.code in (429, 500, 503) and attempt < 3:
+                    time.sleep(8 * (attempt + 1)); continue
+                break
+            except Exception as e:  # noqa: BLE001 — a dropped connection or an answer without audio: try again
+                last = f"{model}: {e}"
+                if attempt < 3:
+                    time.sleep(4 * (attempt + 1)); continue
+                break
+    raise RuntimeError(f"Gemini voice failed: {last}")
+
+
+def speak(text: str, voice: str, rate, lang: str, style: str = "natural") -> tuple[bytes, list[dict], float]:
+    """Returns (mp3 bytes, [{w, s, e}] in seconds, duration in seconds)."""
+    name = VOICE_RE.match(voice).group(1)
+    pcm, model = _pcm(text, name, lang, style)
+    speed = max(0.7, min(1.6, float(rate or 1)))
+    with tempfile.TemporaryDirectory() as folder:
+        raw, mp3 = Path(folder) / "voice.pcm", Path(folder) / "voice.mp3"
+        raw.write_bytes(pcm)
+        af = TRIM + (f",atempo={speed:.3f}" if abs(speed - 1) > 0.01 else "")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", str(raw), "-af", af, "-b:a", "128k", str(mp3)], check=True)
+        duration = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3)]))
+        log(f"    {name} ({model}) {duration:.1f}s")
+        return mp3.read_bytes(), word_timings(text, mp3, lang, duration), round(duration, 3)

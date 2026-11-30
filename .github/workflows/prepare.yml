@@ -30,7 +30,7 @@ jobs:
           PROJECT_ID: ${{ github.event.inputs.project_id }}
         run: python collectors/prepare_job.py --engine "$PROJECT_ID" >> "$GITHUB_OUTPUT"
       - name: Install ffmpeg (only for voice styles)
-        if: steps.engine.outputs.effects == 'true' && steps.engine.outputs.engine != 'supertonic'
+        if: steps.engine.outputs.effects == 'true' && steps.engine.outputs.engine == 'edge'
         continue-on-error: true  # the next step reports any failure on the project
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
       - name: Install Supertonic-3 (only for its voices)
@@ -39,6 +39,12 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           pip install -q supertonic==1.3.1 faster-whisper==1.2.1
+      - name: Install ffmpeg and faster-whisper (Gemini voices, to time the words)
+        if: steps.engine.outputs.engine == 'gemini'
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q faster-whisper==1.2.1
       - name: Generate voice-over
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

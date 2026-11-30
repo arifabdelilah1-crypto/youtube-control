@@ -2,8 +2,8 @@
 
     python collectors/prepare_job.py <project_id> [scene_id,scene_id,...]
 
-For each scene (all, or only the listed ones) it generates the voice with Microsoft Edge TTS or
-Supertonic-3 (see supertonic_voice.py), records the timing of every word (for word-by-word captions),
+For each scene (all, or only the listed ones) it generates the voice with Microsoft Edge TTS,
+Supertonic-3 (see supertonic_voice.py) or Gemini TTS (gemini_voice.py), records the timing of every word (for word-by-word captions),
 uploads the MP3 to the private 'renders' bucket and stores path, duration and word timings on the scene.
 
     python collectors/prepare_job.py --engine <project_id>
@@ -22,6 +22,7 @@ import sys
 import edge_tts
 
 from common import DB, HTTP, SUPABASE_KEY, SUPABASE_URL, log, require_env
+from gemini_voice import is_gemini, speak as gemini_speak
 from supertonic_voice import is_supertonic, speak
 from voice_fx import apply_fx, clean_fx, has_fx
 
@@ -88,7 +89,7 @@ async def main() -> int:
         if not re.fullmatch(r"[0-9a-f-]{36}", sys.argv[2]):
             sys.exit("invalid id")
         project = DB().select("video_projects", {"select": "voice,settings", "id": f"eq.{sys.argv[2]}"})[0]
-        print("engine=supertonic" if is_supertonic(project["voice"]) else "engine=edge")
+        print("engine=supertonic" if is_supertonic(project["voice"]) else "engine=gemini" if is_gemini(project["voice"]) else "engine=edge")
         print(f"effects={str(has_fx((project.get('settings') or {}).get('voice_fx'))).lower()}")
         return 0
     project_id = sys.argv[1]
@@ -104,11 +105,14 @@ async def main() -> int:
     scenes = db.select("project_scenes", {"select": "*", "project_id": f"eq.{project_id}", "order": "idx"})
     todo = [s for s in scenes if s["id"] in only] if only else scenes
     supertonic = is_supertonic(project["voice"])
-    voice, rate = (project["voice"], project.get("voice_rate")) if supertonic else (tts_voice(project["voice"]), tts_rate(project.get("voice_rate")))
-    fx = (project.get("settings") or {}).get("voice_fx")
+    gemini = is_gemini(project["voice"])
+    voice, rate = (project["voice"], project.get("voice_rate")) if supertonic or gemini else (tts_voice(project["voice"]), tts_rate(project.get("voice_rate")))
+    settings = project.get("settings") or {}
+    fx = None if gemini else settings.get("voice_fx")
+    style = settings.get("voice_style") or "natural"
     log(f"Project {project_id}: {len(todo)} of {len(scenes)} scenes, voice {voice} {rate}, effects {clean_fx(fx) if has_fx(fx) else 'none'}")
 
-    sem = asyncio.Semaphore(1 if supertonic else 4)  # Supertonic-3 already uses every processor for one line
+    sem = asyncio.Semaphore(1 if supertonic else 3 if gemini else 4)  # Supertonic-3 already uses every processor for one line
 
     async def one(scene: dict) -> None:
         text = re.sub(r"\s+", " ", scene["text"]).strip()
@@ -117,6 +121,8 @@ async def main() -> int:
         async with sem:
             if supertonic:
                 audio, words, duration = await asyncio.to_thread(speak, text, voice, rate, project.get("language") or "en")
+            elif gemini:
+                audio, words, duration = await asyncio.to_thread(gemini_speak, text, voice, rate, project.get("language") or "en", style)
             else:
                 audio, words = await synthesize(text, voice, rate)
                 duration = round(len(audio) / BYTES_PER_SECOND, 3)
@@ -125,7 +131,7 @@ async def main() -> int:
             if has_fx(fx):
                 audio, styled = await asyncio.to_thread(apply_fx, audio, fx)
                 duration = max(duration, styled)
-        key = hashlib.sha1(f"{text}|{voice}|{rate}|{clean_fx(fx)}".encode()).hexdigest()[:10]
+        key = hashlib.sha1(f"{text}|{voice}|{rate}|{clean_fx(fx)}|{style if gemini else ''}".encode()).hexdigest()[:10]
         path = f"projects/{project_id}/voice/{scene['id']}-{key}.mp3"
         await asyncio.to_thread(upload, path, audio)
         db.update("project_scenes", {"id": f"eq.{scene['id']}"},

@@ -30,8 +30,8 @@ jobs:
           MEDIA_SECRET: ${{ secrets.MEDIA_SECRET }}
           JOB_ID: ${{ github.event.inputs.job_id }}
         run: node render/render.mjs "$JOB_ID"
-      - name: Keep a backup copy of the video (7 days)
-        if: always()
+      - name: Keep the video on GitHub (7 days) when it is too big for the video stores
+        if: always() && hashFiles('artifact-needed') != ''  # render/render.mjs writes it; stored videos don't fill GitHub
         uses: actions/upload-artifact@v4
         with:
           name: video-${{ github.event.inputs.job_id }}

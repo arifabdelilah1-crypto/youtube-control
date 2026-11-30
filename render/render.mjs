@@ -156,6 +156,7 @@ async function main() {
     } else if (size > MAX_BYTES) {
       // Too big for the free Storage plan (50 MB per file): the video stays downloadable from the GitHub run (Artifacts, 7 days).
       log(`Video is ${(size / 1048576).toFixed(0)} MB: kept as a GitHub artifact only`);
+      fs.writeFileSync(path.join(ROOT, "artifact-needed"), jobId);  // the workflow uploads the artifact only then (stored videos don't fill GitHub)
       await update("render_jobs", jobId, { status: "done", output_path: null, duration_s: Number(duration.toFixed(2)), finished_at: new Date().toISOString(),
         error: `Long video (${(size / 1048576).toFixed(0)} MB) is too big for storage. Download it from the run: Log → Artifacts (kept 7 days).` });
     } else {

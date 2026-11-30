@@ -13,3 +13,11 @@ export const VOICES = {
 // Supertonic-3: the same ten voices in every language, made on the GitHub machine (collectors/supertonic_voice.py).
 const SUPERTONIC_VOICES = [["M", "male"], ["F", "female"]].flatMap(([k, g]) => [1, 2, 3, 4, 5].map((n) => [`supertonic-${k}${n}`, `Supertonic ${k}${n} (${g})`]));
 for (const lang of ["en", "fr", "es", "de"]) VOICES[lang].push(...SUPERTONIC_VOICES);
+// Gemini TTS (collectors/gemini_voice.py, the Gemini key in Settings -> AI keys): the most natural voices, in every language.
+// First in each list; in Arabic they are the default (render/autolib.mjs chooseVoice), the Edge voices stay pickable.
+export const GEMINI_VOICES = [["gemini-Orus-Male", "Orus (Gemini, male) · firm storyteller"], ["gemini-Charon-Male", "Charon (Gemini, male) · calm, informative"],
+  ["gemini-Algenib-Male", "Algenib (Gemini, male) · deep, gravelly"], ["gemini-Iapetus-Male", "Iapetus (Gemini, male) · clear"],
+  ["gemini-Puck-Male", "Puck (Gemini, male) · upbeat"], ["gemini-Kore-Female", "Kore (Gemini, female) · firm"],
+  ["gemini-Sulafat-Female", "Sulafat (Gemini, female) · warm"], ["gemini-Zephyr-Female", "Zephyr (Gemini, female) · bright"]];
+for (const lang of Object.keys(VOICES)) VOICES[lang].unshift(...GEMINI_VOICES);
+export const isGeminiVoice = (v) => /^gemini-/.test(v || "");

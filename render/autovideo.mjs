@@ -218,7 +218,8 @@ async function buildScenes(idea, channel, options, project) {
   const base = JSON.parse(JSON.stringify(project?.settings || style.editor || {}));
   const settings = { ...base,
     hook: { enabled: true, ...(base.hook || {}), text: ai.hook_text || base.hook?.text || "" },
-    voice_fx: presetFx(voiceStyle),
+    // Gemini voices are told the style in words (collectors/gemini_voice.py): no pitch or echo effects on them
+    voice_fx: /^gemini-/.test(voice) ? {} : presetFx(voiceStyle), voice_style: voiceStyle,
     // the voice carries these videos: no whoosh on the cuts, no hit on the hook
     sfx: { ...(base.sfx || {}), enabled: false },
     // nothing goes out by itself before the final checks

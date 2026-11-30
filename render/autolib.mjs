@@ -1,5 +1,5 @@
 // The choices "Generate video" makes, with no network: voice, clips, music track, sound effects, final checks.
-import { VOICES } from "../web/voices.js";
+import { isGeminiVoice, VOICES } from "../web/voices.js";
 import { MAX_SCENE_SOUNDS, SOUND_BASE } from "../video/layout.js";
 
 const genderOf = (voice) => (/-Female$|^supertonic-F/.test(voice) ? "female" : /-Male$|^supertonic-M/.test(voice) ? "male" : "any");
@@ -8,9 +8,14 @@ const genderOf = (voice) => (/-Female$|^supertonic-F/.test(voice) ? "female" : /
 export function chooseVoice({ language, picked, networkVoice, gender = "any" }) {
   const list = (VOICES[language] || VOICES.en).map(([v]) => v);
   if (picked && list.includes(picked)) return picked;
+  // Arabic: Gemini's voices replace the robotic Edge ones (a network still set to an Edge voice gets the Gemini voice of its gender)
+  if (language === "ar" && !isGeminiVoice(networkVoice)) {
+    const g = gender !== "any" ? gender : networkVoice ? genderOf(networkVoice) : "male";
+    return g === "female" ? "gemini-Kore-Female" : "gemini-Orus-Male";
+  }
   const usable = networkVoice && list.includes(networkVoice) ? networkVoice : null;
   if (usable && (gender === "any" || genderOf(usable) === gender)) return usable;
-  const edge = list.filter((v) => !v.startsWith("supertonic-"));
+  const edge = list.filter((v) => !v.startsWith("supertonic-") && !isGeminiVoice(v));
   return edge.find((v) => gender !== "any" && genderOf(v) === gender) || usable || edge[0] || list[0];
 }
 
