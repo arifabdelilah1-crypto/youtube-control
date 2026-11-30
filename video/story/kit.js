@@ -66,6 +66,15 @@ export const THEMES = {
     shadow: 0.2, vignette: 0, grain: 0, wobble: 0, halftone: 1, caption: { color: "#ffffff", stroke: "#111111", weight: 900 },
     sea: "#3ec1ff", land: "#fff3c4", border: "#111111",
   },
+  // Islamic stories: warm sandstone, deep teal night, gold light; arches, lanterns, mosques (Mosque, Lantern, Arch, Crescent, Palm)
+  islamic: {
+    name: "islamic", bg: "#0f2a2e", sky: ["#0d2b3a", "#e9c98f"], wall: "#e8d6b0", wall2: "#d9c193", floor: "#c9a978", floor2: "#b8955f",
+    ink: "#2a1d12", head: "#fff6e6", line: 6, shoe: "#fff6e6", glass: "#9cc9c2", wood: "#8b5a2b", metal: "#b08d57", plant: "#4f7d4a",
+    light: "#ffd27a", glow: "#ffe7b0", cast: ["#1f6f78", "#b5523b", "#c9a227", "#5b4b8a", "#2f7d4f", "#8a5a44"],
+    money: "#c9a227", danger: "#b5523b", good: "#2f7d4f", screen: "#d9efe9", paper: "#fbf3e0",
+    shadow: 0.3, vignette: 0.4, grain: 0.04, wobble: 1, halftone: 0, caption: { color: "#fff8e8", stroke: "rgba(30,20,10,0.9)", weight: 800 },
+    sea: "#1f5f6e", land: "#e8d6b0", border: "#8a6a44",
+  },
   // talking maps: an atlas at dusk, countries as characters (Country, MapView)
   atlas: {
     name: "atlas", bg: "#0f2740", sky: ["#0f2740", "#1d4a6e"], wall: "#16324d", wall2: "#122a42", floor: "#0f2238", floor2: "#0b1a2c",
@@ -139,7 +148,8 @@ const limb = (x, y, ang, len, facing) => { const a = (ang * Math.PI) / 180; retu
 /**
  * <Figure x y s facing coat mood pose f ... />
  *  coat: costume colour (use T.cast[i]); pose: one of POSES; f: the frame, for walking, breathing and blinking;
- *  hat: "none" | "cap" | "beanie" | "top" | "bow"; hair: "none" | "tuft" | "bun" | "long"; tie: true; bag: true;
+ *  hat: "none" | "cap" | "beanie" | "top" | "bow" | "hijab" (head scarf in the coat colour, face open) | "kufi" (small white cap);
+ *  hair: "none" | "tuft" | "bun" | "long"; tie: true; bag: true;
  *  holding: a React element drawn at the right hand (e.g. <Phone s={0.5}/>); lookX: -1..1 (eyes); speed: walk speed.
  *  char: a network's mascot (CHARACTERS[name], e.g. char={CHARACTERS.yassine}): a bigger head with skin, hair, beard, headwear
  *        and a hoodie; it overrides coat, hat and hair, so the mascot looks the same in every film.
@@ -192,7 +202,12 @@ export function Figure({ x = 0, y = 0, s = 1, facing = 1, coat, mood = "neutral"
     beanie: h("path", { d: `M ${-r * 0.98} ${headY - 14} Q 0 ${headY - r * 1.6} ${r * 0.98} ${headY - 14} Z`, fill: coat, stroke: ink, strokeWidth: L }),
     top: h("g", null, h("rect", { x: -r * 0.62, y: headY - r * 2.1, width: r * 1.24, height: r * 1.3, fill: ink }), h("rect", { x: -r * 1.05, y: headY - r * 0.85, width: r * 2.1, height: L * 2.2, rx: L, fill: ink })),
     bow: h("g", { transform: `translate(${r * 0.55} ${headY - r * 0.82}) rotate(20)` }, h("path", { d: "M 0 0 L -26 -16 L -26 16 Z M 0 0 L 26 -16 L 26 16 Z", fill: coat, stroke: ink, strokeWidth: L * 0.8, strokeLinejoin: "round" })),
+    // the front of a head scarf: a band over the top and sides of the head, the face left open
+    hijab: h("path", { d: `M ${-r * 1.16} ${headY + r * 0.42} A ${r * 1.16} ${r * 1.16} 0 0 1 ${r * 1.16} ${headY + r * 0.42} L ${r * 0.86} ${headY + r * 0.42} A ${r * 0.9} ${r * 0.98} 0 0 0 ${-r * 0.86} ${headY + r * 0.42} Z`, fill: coat, stroke: ink, strokeWidth: L, strokeLinejoin: "round" }),
+    kufi: h("path", { d: `M ${-r * 0.82} ${headY - r * 0.5} Q 0 ${headY - r * 1.28} ${r * 0.82} ${headY - r * 0.5} Z`, fill: "#f6f2e8", stroke: ink, strokeWidth: L * 0.9, strokeLinejoin: "round" }),
   }[hat] || null;
+  // the back of a head scarf, drawn behind the head: it falls over the shoulders
+  const veil = hat === "hijab" ? h("path", { d: `M ${-r * 1.16} ${headY + r * 0.42} A ${r * 1.16} ${r * 1.16} 0 0 1 ${r * 1.16} ${headY + r * 0.42} Q ${r * 1.2} ${shoulderY + 6} ${r * 0.95} ${shoulderY + 34} Q 0 ${shoulderY + 52} ${-r * 0.95} ${shoulderY + 34} Q ${-r * 1.2} ${shoulderY + 6} ${-r * 1.16} ${headY + r * 0.42} Z`, fill: coat, stroke: ink, strokeWidth: L, strokeLinejoin: "round" }) : null;
   const hairEl = {
     tuft: h("path", { d: `M ${-14} ${headY - r + 2} q 8 -26 18 -4 q 6 -22 16 2`, ...stroke, strokeWidth: L }),
     bun: h("circle", { cx: -r * 0.55, cy: headY - r * 0.8, r: r * 0.36, fill: ink }),
@@ -216,6 +231,7 @@ export function Figure({ x = 0, y = 0, s = 1, facing = 1, coat, mood = "neutral"
     C ? null : A.map((a, i) => h("circle", { key: `h${i}`, cx: a.hx, cy: a.hy, r: 15, fill: skin, stroke: ink, strokeWidth: L * 0.85 })),
     C || !holding ? null : h("g", { transform: `translate(${A[1].hx} ${A[1].hy})` }, holding),
     hair === "long" ? hairEl : null,
+    veil,
     h("g", { transform: `translate(0 ${headY})` },
       C ? h(CharBack, { C, r, ink, L, facing }) : null,
       h("circle", { cx: 0, cy: 0, r, fill: skin, stroke: ink, strokeWidth: L }),
@@ -446,6 +462,67 @@ export function Symbol({ x = 0, y = 0, s = 1, kind = "heart", color }) {
 export function Emoji({ x = 0, y = 0, s = 1, name = "fire" }) {
   const size = 220 * s;
   return h("foreignObject", { x: x - size / 2, y: y - size / 2, width: size, height: size }, h(AnimatedEmoji, { name, size }));
+}
+
+// ---------- Islamic-world props (the "islamic" look; they work in every look) ----------
+/** A mosque seen from outside: a dome on a cube, a minaret with a balcony and a crescent; lit windows at night. x, y = bottom centre. */
+export function Mosque({ x = 0, y = 0, s = 1, color, night = true }) {
+  const T = useTheme();
+  const c = color || T.wall, k = { stroke: T.ink, strokeWidth: T.line, strokeLinejoin: "round" };
+  const win = night ? T.light : T.glass;
+  return G_(x, y, s, 0, [
+    h("rect", { key: 1, x: -170, y: -230, width: 340, height: 230, fill: c, ...k }),
+    h("path", { key: 2, d: "M -130 -230 Q -130 -390 0 -410 Q 130 -390 130 -230 Z", fill: T.cast[0], ...k }),
+    h("path", { key: 3, d: "M 0 -410 L 0 -450", stroke: T.ink, strokeWidth: T.line }),
+    h("path", { key: 4, d: "M 8 -468 A 16 16 0 1 0 8 -436 A 12 12 0 1 1 8 -468 Z", fill: T.money }),
+    h("rect", { key: 5, x: 190, y: -470, width: 56, height: 470, fill: c, ...k }),
+    h("rect", { key: 6, x: 180, y: -380, width: 76, height: 18, fill: c, ...k }),
+    h("path", { key: 7, d: "M 190 -470 L 218 -540 L 246 -470 Z", fill: T.cast[0], ...k }),
+    h("path", { key: 8, d: "M 226 -556 A 12 12 0 1 0 226 -532 A 9 9 0 1 1 226 -556 Z", fill: T.money }),
+    ...[-100, 0, 100].map((wx) => h("path", { key: `w${wx}`, d: `M ${wx - 24} -40 L ${wx - 24} -130 Q ${wx} -170 ${wx + 24} -130 L ${wx + 24} -40 Z`, fill: win, ...k })),
+  ]);
+}
+/** A hanging lantern (fanous) with a warm glow; x, y = its top. glow 0..1. */
+export function Lantern({ x = 0, y = 0, s = 1, glow = 1, f = 0 }) {
+  const T = useTheme();
+  const k = { stroke: T.ink, strokeWidth: T.line * 0.8, strokeLinejoin: "round" };
+  return G_(x, y, s, wave(f, 0.05, 3), [
+    h("circle", { key: 0, cx: 0, cy: 95, r: 110, fill: T.glow, opacity: 0.25 * glow }),
+    h("line", { key: 1, x1: 0, y1: -60, x2: 0, y2: 0, stroke: T.ink, strokeWidth: T.line * 0.6 }),
+    h("path", { key: 2, d: "M -16 0 L 16 0 L 30 30 L -30 30 Z", fill: T.metal, ...k }),
+    h("path", { key: 3, d: "M -30 30 L 30 30 L 40 120 L 0 160 L -40 120 Z", fill: mix(T.light, T.metal, 1 - glow), ...k }),
+    h("path", { key: 4, d: "M 0 30 L 0 160 M -20 30 L -24 132 M 20 30 L 24 132", stroke: T.ink, strokeWidth: T.line * 0.5, opacity: 0.6 }),
+    h("path", { key: 5, d: "M -10 160 L 10 160 L 0 185 Z", fill: T.metal, ...k }),
+  ]);
+}
+/** A horseshoe arch (Moroccan / Andalusian), with an 8-pointed star above it; x, y = bottom centre; w = width. A doorway or a window. */
+export function Arch({ x = 0, y = 0, s = 1, w = 300, hgt = 420, fill, inside }) {
+  const T = useTheme();
+  const k = { stroke: T.ink, strokeWidth: T.line, strokeLinejoin: "round" };
+  const r = w / 2;
+  return G_(x, y, s, 0, [
+    h("path", { key: 1, d: `M ${-r - 30} 0 L ${-r - 30} ${-hgt + r * 0.2} L ${r + 30} ${-hgt + r * 0.2} L ${r + 30} 0`, fill: "none", ...k }),
+    h("path", { key: 2, d: `M ${-r} 0 L ${-r} ${-hgt + r} A ${r * 1.08} ${r * 1.08} 0 1 1 ${r} ${-hgt + r} L ${r} 0 Z`, fill: inside || T.sky[0], ...k }),
+    h("path", { key: 3, d: STAR8, transform: `translate(0 ${-hgt - r * 0.05}) scale(1.4)`, fill: fill || T.money, stroke: T.ink, strokeWidth: T.line * 0.5 }),
+  ]);
+}
+/** A crescent moon (and a small star), centre x, y. */
+export function Crescent({ x = 0, y = 0, s = 1, color }) {
+  const T = useTheme();
+  return G_(x, y, s, -20, [
+    h("path", { key: 1, d: "M 20 -60 A 60 60 0 1 0 20 60 A 46 46 0 1 1 20 -60 Z", fill: color || T.glow }),
+    h("path", { key: 2, d: STAR8, transform: "translate(60 -10) scale(0.7)", fill: color || T.glow }),
+  ]);
+}
+/** A date palm; x, y = bottom of the trunk. */
+export function Palm({ x = 0, y = 0, s = 1, f = 0 }) {
+  const T = useTheme();
+  const k = { stroke: T.ink, strokeWidth: T.line, strokeLinecap: "round", strokeLinejoin: "round" };
+  const sway = wave(f, 0.04, 4);
+  return G_(x, y, s, 0, [
+    h("path", { key: 1, d: `M 0 0 Q ${-20 + sway} -200 ${10 + sway} -400`, fill: "none", ...k, strokeWidth: T.line * 3.2, stroke: T.wood }),
+    ...[-150, -100, -40, 30, 90, 150].map((a, i) => h("path", { key: `l${i}`, d: `M ${10 + sway} -400 q ${Math.sin((a * Math.PI) / 180) * 120} ${-60 + Math.abs(a) * 0.4} ${Math.sin((a * Math.PI) / 180) * 200} ${40 + Math.abs(a) * 0.5}`, fill: "none", ...k, stroke: T.plant, strokeWidth: T.line * 2.4 })),
+  ]);
 }
 
 // ---------- sets ----------
