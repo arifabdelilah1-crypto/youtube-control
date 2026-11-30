@@ -4,7 +4,6 @@
 // works in every look: noir (cinematic night), paper (storybook), pop (bright comic), atlas (talking maps).
 import React from "react";
 import { GEO } from "./geo.js";
-import { AnimatedEmoji } from "../Emoji.jsx";
 
 const h = React.createElement;
 
@@ -459,9 +458,13 @@ export function Symbol({ x = 0, y = 0, s = 1, kind = "heart", color }) {
 }
 
 /** An animated emoji (Noto, looping) centred on x, y; s = 1 is 220 px. Names: video/emoji-names.js. */
+// the player is handed in by the renderer (StoryFilm: setEmojiPlayer), so the kit stays free of Lottie: the film check in its locked-down
+// process loads the kit alone and draws an empty box for an emoji
+let EmojiPlayer = null;
+export const setEmojiPlayer = (C) => { EmojiPlayer = C || null; };
 export function Emoji({ x = 0, y = 0, s = 1, name = "fire" }) {
   const size = 220 * s;
-  return h("foreignObject", { x: x - size / 2, y: y - size / 2, width: size, height: size }, h(AnimatedEmoji, { name, size }));
+  return h("foreignObject", { x: x - size / 2, y: y - size / 2, width: size, height: size }, EmojiPlayer ? h(EmojiPlayer, { name, size }) : null);
 }
 
 // ---------- Islamic-world props (the "islamic" look; they work in every look) ----------

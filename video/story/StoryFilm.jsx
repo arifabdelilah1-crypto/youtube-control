@@ -7,9 +7,11 @@
 import React from "react";
 import { AbsoluteFill, Html5Audio, Sequence, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { ARABIC, LATIN, useFonts } from "../fonts.js";
-import { THEMES, ThemeContext } from "./kit.js";
+import { THEMES, ThemeContext, setEmojiPlayer } from "./kit.js";
 import { compileFilm, wordsOf } from "./compile.js";
-import { setEmojiBase } from "../Emoji.jsx";
+import { AnimatedEmoji, setEmojiBase } from "../Emoji.jsx";
+// the kit draws animated emoji with this player (kept out of the kit so the film check never loads Lottie)
+setEmojiPlayer(AnimatedEmoji);
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" };
 
