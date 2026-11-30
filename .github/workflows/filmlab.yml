@@ -1,0 +1,36 @@
+# Film lab (render/filmlab.mjs): Claude's Story films next to OpenCode's films for the same narration, with quality reports and
+# contact sheets, pushed to the "filmlab" branch. Used to tune the OpenCode film writer.
+name: Film lab
+on:
+  workflow_dispatch:
+    inputs:
+      lab:
+        description: 'JSON: {"claude": 6, "opencode": 2, "ids": [], "model": "deepseek-v4-pro"}'
+        required: false
+        default: "{}"
+permissions:
+  contents: write
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund && npm i --no-save --no-audit --no-fund @resvg/resvg-js@2.6.2
+      - run: npm i -g --silent opencode-ai@1.19.6 && opencode --version
+      - name: Lab
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LAB: ${{ inputs.lab }}
+        run: node render/filmlab.mjs
+      - name: Keep the results on the filmlab branch
+        if: always()
+        run: |
+          git config user.name "film-lab" && git config user.email "film-lab@users.noreply.github.com"
+          git checkout --orphan filmlab && git rm -rq --cached . && git clean -fdq -e filmlab -e node_modules
+          git add filmlab && git commit -qm "Film lab ${{ github.run_id }}" && git push -qf origin filmlab

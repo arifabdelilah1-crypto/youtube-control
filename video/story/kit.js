@@ -213,7 +213,7 @@ export function Figure({ x = 0, y = 0, s = 1, facing = 1, coat, mood = "neutral"
     long: h("path", { d: `M ${-r * 0.95} ${headY - r * 0.3} Q ${-r * 1.15} ${headY + r * 1.1} ${-r * 0.55} ${headY + r * 1.15} M ${r * 0.95} ${headY - r * 0.3} Q ${r * 1.15} ${headY + r * 1.1} ${r * 0.55} ${headY + r * 1.15}`, ...stroke, strokeWidth: L * 2.2 }),
   }[hair] || null;
   const tiltDeg = (P.tilt || 0) + tilt;
-  return h("g", { transform: `translate(${x} ${y}) scale(${s}) rotate(${tiltDeg * facing})`, opacity },
+  return h("g", { "data-fig": 1, transform: `translate(${x} ${y}) scale(${s}) rotate(${tiltDeg * facing})`, opacity },
     h("ellipse", { cx: 0, cy: 0, rx: 70, ry: 12, fill: "#000", opacity: T.shadow * 0.6 }),
     G.map((g, i) => h("path", { key: `l${i}`, d: g.d, ...stroke })),
     G.map((g, i) => h("ellipse", { key: `f${i}`, cx: g.fx + 10 * facing, cy: g.fy - 4, rx: 22, ry: 11, fill: T.shoe, stroke: ink, strokeWidth: L * 0.85 })),
@@ -624,6 +624,7 @@ export const shake = (f, at, amp = 14, dur = 12) => (f < at || f > at + dur ? [0
  */
 export function Shots({ f, shots, W, H }) {
   const list = [...shots].filter((s) => Number.isFinite(s.at)).sort((a, b) => a.at - b.at);
+  Shots.last = list;  // the film check reads it (shot count and timing for the quality report)
   if (!list.length) return null;
   let i = 0;
   for (let k = 0; k < list.length; k++) if (f >= list[k].at) i = k;

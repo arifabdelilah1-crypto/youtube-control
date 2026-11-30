@@ -6,10 +6,40 @@
 import fs from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { THEMES, ThemeContext } from "../video/story/kit.js";
+import { Shots, THEMES, ThemeContext } from "../video/story/kit.js";
 import { compileFilm } from "../video/story/compile.js";
 
 const FPS = 30;
+/**
+ * The quality report (input.stats): what a viewer would see, measured on the drawing. Shots and their length, how full each shot is
+ * (shapes drawn), characters on screen, whether something moves, how many actions are timed to words. With input.svg, also the
+ * middle frame of each shot as SVG (the film lab turns them into a contact sheet).
+ */
+function quality(input, W, H, TOTAL, words, scenes) {
+  const T = THEMES[input.look] || THEMES.noir;
+  const Film = compileFilm(input.code, { T, W, H, FPS, TOTAL, words, scenes });
+  const draw = (f) => renderToStaticMarkup(React.createElement(ThemeContext.Provider, { value: T }, React.createElement("svg", null, React.createElement(Film, { f }))));
+  draw(0);
+  const shots = (Shots.last || []).map((s) => Math.max(0, Math.min(TOTAL, s.at)));
+  const starts = [...new Set(shots.map((a) => Math.round(a)))].sort((a, b) => a - b);
+  const spans = starts.map((a, i) => [a, i + 1 < starts.length ? starts[i + 1] : TOTAL]).filter(([a, b]) => b - a > 3);
+  const per = spans.map(([a, b]) => {
+    const f = Math.round((a + b) / 2), html = draw(f);
+    const shapes = (html.match(/<(path|rect|circle|ellipse|polygon|polyline|line|text)\b/g) || []).length;
+    const figs = (html.match(/data-fig="1"/g) || []).length;
+    const moving = draw(Math.min(TOTAL - 1, f + 4)) !== html;
+    return { f, len: +((b - a) / FPS).toFixed(1), shapes, figs, moving, ...(input.svg ? { svg: html } : {}) };
+  });
+  const cues = (input.code.match(/\bcue(End)?\s*\(/g) || []).length;
+  const lens = per.map((p) => p.len);
+  return { quality: {
+    shots: per.length, lines: (input.lines || []).length, seconds: +(TOTAL / FPS).toFixed(1),
+    longest_shot: lens.length ? Math.max(...lens) : 0, avg_shot: lens.length ? +(lens.reduce((a, b) => a + b, 0) / lens.length).toFixed(1) : 0,
+    min_shapes: per.length ? Math.min(...per.map((p) => p.shapes)) : 0, avg_shapes: per.length ? Math.round(per.reduce((a, p) => a + p.shapes, 0) / per.length) : 0,
+    shots_without_character: per.filter((p) => !p.figs).length, still_shots: per.filter((p) => !p.moving).length, cues,
+    code_chars: input.code.length, per_shot: per } };
+}
+
 const out = (o) => { process.stdout.write(JSON.stringify(o)); process.exit(0); };
 
 try {
@@ -44,7 +74,7 @@ try {
       frames++;
     }
   }
-  out({ ok: true, frames, seconds: Math.round(TOTAL / FPS) });
+  out({ ok: true, frames, seconds: Math.round(TOTAL / FPS), ...(input.stats ? quality(input, W, H, TOTAL, words, scenes) : {}) });
 } catch (e) {
   out({ ok: false, error: String(e?.message || e).slice(0, 800) });
 }

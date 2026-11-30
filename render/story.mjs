@@ -209,17 +209,26 @@ async function claude({ key, model, system, user, maxTokens = 32000, log, cache 
 }
 
 /** Runs render/story_check.mjs with no environment and read access to the kit and React only. */
-export function runCheck(ROOT, code, lines, aspect, step = 0) {
+// extra: {stats: true} adds the quality report (story_check.mjs quality()), {svg: true} the middle frame of each shot, {look}.
+export function runCheck(ROOT, code, lines, aspect, step = 0, extra = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "storycheck-"));
   const input = path.join(dir, "in.json");
-  fs.writeFileSync(input, JSON.stringify({ code, lines, aspect, step }));
+  fs.writeFileSync(input, JSON.stringify({ code, lines, aspect, step, ...extra }));
   const major = Number(process.versions.node.split(".")[0]);
   const perm = major >= 22 ? "--permission" : "--experimental-permission";
   const res = spawnSync(process.execPath, [perm, `--allow-fs-read=${path.join(ROOT, "node_modules")}`, `--allow-fs-read=${path.join(ROOT, "video/story")}`,
     `--allow-fs-read=${path.join(ROOT, "render/story_check.mjs")}`, `--allow-fs-read=${input}`, path.join(ROOT, "render/story_check.mjs"), input],
-  { env: {}, cwd: dir, encoding: "utf8", timeout: 300000, maxBuffer: 4 << 20 });
+  { env: {}, cwd: dir, encoding: "utf8", timeout: 300000, maxBuffer: extra.svg ? 256 << 20 : 4 << 20 });
   fs.rmSync(dir, { recursive: true, force: true });
   try { return JSON.parse(res.stdout); } catch { return { ok: false, error: `The check didn't finish: ${(res.stderr || res.error?.message || "no output").slice(-500)}` }; }
+}
+
+/** The rules, kit and example a Short's film is written with (Claude's system prompt without its answer format; OpenCode's AGENTS.md). */
+export function shortFilmRules(ROOT, options, aspect, campaignRules = "") {
+  const [W, H] = aspect === "16:9" ? [1920, 1080] : [1080, 1920];
+  const maps = options.look === "atlas", islamic = options.look === "islamic";
+  const example = fs.readFileSync(path.join(ROOT, maps ? "video/story/example.maps.jsx" : "video/story/example.film.jsx"), "utf8");
+  return `${RULES.replace("{aspect}", `${aspect} (W = ${W}, H = ${H})`)}${maps ? `\n\n${MAPS_RULES}` : ""}${islamic ? `\n\n${ISLAMIC_RULES}` : ""}${campaignRules}\n\n${KIT_DOC}\n\nEXAMPLE FILM (a model of the code you write; its narration is in the comments):\n${example}`;
 }
 
 /**
@@ -242,7 +251,6 @@ export async function writeStoryFilm(idea, channel, options, ctx) {
   const language = options.language || channel.video_style?.language || channel.language || "en";
   const { data: niche } = { data: channel.niche_id ? (await rest("GET", "niches", `?id=eq.${channel.niche_id}&select=name`))[0] : null };
   const maps = options.look === "atlas";
-  const example = fs.readFileSync(path.join(ROOT, maps ? "video/story/example.maps.jsx" : "video/story/example.film.jsx"), "utf8");
   // a paid campaign's video (campaigns function, makeStory): its rules go in, and a rule check comes back
   const campaign = idea.ai?.campaign?.rules ? { rules: idea.ai.campaign.rules, angle: idea.ai.campaign.angle || null } : null;
   const campaignRules = campaign ? `\n\nTHIS VIDEO IS FOR A PAID BRAND CAMPAIGN ("campaign" in the data). Its rules come first:
@@ -254,7 +262,7 @@ export async function writeStoryFilm(idea, channel, options, ctx) {
 - Add to the <story> JSON: "rule_check": [{"rule": "...", "ok": true|false, "note": "how the video meets it, or why not"}], one row per campaign
   rule (brand said, must_include points, banned items, length), honestly.` : "";
   const islamic = options.look === "islamic";
-  const system = `${RULES.replace("{aspect}", `${aspect} (W = ${W}, H = ${H})`)}${maps ? `\n\n${MAPS_RULES}` : ""}${islamic ? `\n\n${ISLAMIC_RULES}` : ""}${campaignRules}\n\n${KIT_DOC}\n\nEXAMPLE FILM (a model of the code you write; its narration is in the comments):\n${example}\n\n` +
+  const system = `${shortFilmRules(ROOT, options, aspect, campaignRules)}\n\n` +
     `ANSWER FORMAT, exactly:\n<story>{"title": "under 70 characters", "hook_text": "2-5 words", "description": "2-3 sentences", "hashtags": ["#a", "#b", "#c"], ` +
     `"tags": ["8-12 search tags"], "voice_style": "natural|dark|deep", "voice_gender": "male|female|any", "lines": ["narration line 1", "line 2", "..."]}</story>\n<film>\nfunction Film({ f }) { ... }\n</film>`;
   const user = JSON.stringify({
