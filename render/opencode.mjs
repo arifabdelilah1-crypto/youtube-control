@@ -36,10 +36,13 @@ Everything is in this folder:
 Do this, in order:
 1. Write plan.md: for EVERY narration line, one shot (or two for a long line): shot size (wide / medium / close-up / insert), the set,
    the characters (pose, mood), THE ACTION and the exact cue word it lands on, the light, and what moves. Make it visual: a viewer with the
-   sound off must follow the story. Vary shot sizes; never two similar shots in a row.
+   sound off must follow the story. Vary shot sizes and camera angles; never two similar shots in a row. When a line states a fact or a
+   mechanism (how something works, a number, a danger), give it an INSERT that explains it visually: a top-down view, a cut-away, a map,
+   a diagram drawn with shapes (like a rip current seen from above, coins draining from a jar), not a symbol or a text card.
 2. Write the film into film.jsx from the plan: exactly one top-level function Film({ f }) { ... } plus helpers, plain JavaScript with JSX,
    no imports or exports. Build each shot like the examples do: a set (Room / Outside / Stage or your own SVG scenery) filling the frame,
    props, characters big on the ground line, one light (Spot / Glow / Lamp...), and air (dust, rain...) or another moving thing.
+   Keep it physically right: a character in water or behind a counter is cut at the waterline / counter, not standing on top of it.
 3. Run: node check.mjs
 4. It prints FAILED with the error (fix the code) or QUALITY with what is weak (a shot too empty, too long, without a character, not
    moving...): fix film.jsx and run it again. Repeat until it prints OK.
@@ -68,7 +71,7 @@ export function qualityIssues(q, { atlas = false, long = false, portrait = true 
   if (atlas) return out;
   if (q.shots_without_character > Math.max(2, Math.round(q.shots * 0.25))) out.push(`${q.shots_without_character} shots have no character: keep the hero on screen in most shots.`);
   if (q.closeups < (q.seconds > 25 ? 2 : 1)) out.push(`No real close-up (${q.closeups}): on the 2-3 strongest emotional beats, cut to a close-up of the face: zoom: [1.2, 1.32], focus on the character's head, the mood clearly visible.`);
-  if (q.avg_props < 1.8) out.push(`The sets are bare (${q.avg_props} props a shot on average; our films have 2-3): furnish every place (a lamp, a window, a table, a door, a car, shelves...) and DRAW the story's own objects yourself in SVG (a cage, a machine, a letter, a trophy, a ball...), as the examples do.`);
+  if (q.avg_props < 1.8 && q.avg_shapes < 90) out.push(`The sets are bare (${q.avg_props} props a shot on average; our films have 2-3): furnish every place (a lamp, a window, a table, a door, a car, shelves...) and DRAW the story's own objects yourself in SVG (a cage, a machine, a letter, a trophy, a ball...), as the examples do.`);
   if (q.symbols > 5) out.push(`${q.symbols} <Symbol> icons: symbols (stars, ticks, crosses, !) are a shortcut. Keep at most 3 and SHOW the thing itself (an object, an action, a face).`);
   if (q.bare_stage > 2) out.push(`${q.bare_stage} shots are an empty stage with a spotlight: use real places (Room, Outside, your own scenery) for most shots; a bare stage at most twice.`);
   if (q.fig_size && q.fig_size < (portrait ? 1.35 : 1.0)) out.push(`The characters are small (size s=${q.fig_size}): use s ${portrait ? "1.5-1.8" : "1.1-1.4"} for medium shots, bigger for close-ups.`);
