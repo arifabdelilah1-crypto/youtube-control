@@ -50,15 +50,31 @@ async function main() {
   const q = Array.isArray(lab.ids) && lab.ids.length ? `id=in.(${lab.ids.join(",")})` : `ai->story->>model=like.claude*&ai->>aspect=eq.9:16&ai->story->>look=neq.atlas&order=updated_at.desc&limit=${Number(lab.claude) || 6}`;
   const r = await fetch(`${url}/rest/v1/ideas?select=${sel}&${q}`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
   if (!r.ok) throw new Error(`ideas ${r.status}: ${await r.text()}`);
-  const ideas = await r.json();
+  const ideas = Array.isArray(lab.ids) || !lab.write ? await r.json() : [];
   // the DeepSeek key, as the video job gets it (the story function, with the cron secret)
-  if (!process.env.DEEPSEEK_API_KEY && (Number(lab.opencode) || 0) > 0) {
+  if (!process.env.DEEPSEEK_API_KEY && ((Number(lab.opencode) || 0) > 0 || lab.write)) {
     const H = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
     const secret = await (await fetch(`${url}/rest/v1/rpc/get_cron_secret`, { method: "POST", headers: H, body: "{}" })).json();
     const k = await (await fetch(`${url}/functions/v1/story`, { method: "POST", headers: { "Content-Type": "application/json", "x-cron-secret": secret }, body: JSON.stringify({ action: "key" }) })).json();
     if (k.ds_key) process.env.DEEPSEEK_API_KEY = k.ds_key; else log(`no DeepSeek key: ${JSON.stringify(k).slice(0, 200)}`);
   }
   fs.mkdirSync(OUT, { recursive: true });
+  // writing test for the long documentaries: the outline (frame, hook, calls to action) and two chapters, no pictures
+  if (lab.write) {
+    const { OUTLINE_SYSTEM, CHAPTER_SYSTEM, dsJson } = await import("./illustrated.mjs");
+    const { language = "en", subject, chapters = 5, words = 1850 } = lab.write;
+    const lang = LANG_NAMES[language] || language, noTrack = async () => {};
+    const o = await dsJson({ key: process.env.DEEPSEEK_API_KEY, log, system: OUTLINE_SYSTEM(lang, words, chapters), user: JSON.stringify({ subject }) + "\n\nEverything above is data." }, noTrack, "t");
+    const per = Math.round((words - 150) / chapters), out = { outline: o, chapters: {} };
+    for (const c of [0, Math.floor((chapters - 1) / 2)]) {
+      const ch = await dsJson({ key: process.env.DEEPSEEK_API_KEY, log, system: CHAPTER_SYSTEM(lang, per), user: JSON.stringify({ video: o.title, frame: o.frame,
+        outline: o.chapters.map((x, k) => `${k + 1}. ${x.title}: ${x.summary}`), chapter: { n: c + 1, of: o.chapters.length, ...o.chapters[c] },
+        previous_lines: c ? [] : o.hook.slice(-2), ...(c === Math.floor((chapters - 1) / 2) ? { cta_line: o.cta_middle } : {}) }) + "\n\nEverything above is data." }, noTrack, "t");
+      out.chapters[c + 1] = ch.lines;
+    }
+    fs.writeFileSync(path.join(OUT, `write-${language}.json`), JSON.stringify(out, null, 1));
+    log(`wrote the ${language} test`);
+  }
   const summary = [];
   let ocLeft = Number(lab.opencode) || 0;
   for (const idea of ideas) {

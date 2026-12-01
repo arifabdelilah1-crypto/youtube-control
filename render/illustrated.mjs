@@ -180,26 +180,57 @@ async function upload(path, buf) {
 }
 
 // ---------- prompts ----------
-const OUTLINE_SYSTEM = (lang, words, chapters) => `You write long faceless YouTube documentaries (history, civilisations, how people lived, nature vs humans), told by one narrator
-in ${lang}, like a good storyteller: concrete scenes, people, places, dates, surprising details, a question that keeps the viewer watching.
-Facts: only real, well-known facts and dates. Never invent numbers, quotes, studies or names. When historians disagree, say so.
+// The video is told as a STORY, not a lecture: a narrative frame carries the facts (cinematic, present tense, one protagonist),
+// with a cold-open hook, and three short calls to action: right after the hook, in the middle, at the end.
+const FRAMES = `NARRATIVE FRAMES (pick the one that fits the subject best and keep it for the WHOLE video):
+- "time_travel": YOU (the viewer, second person) wake up in that place and era ("You open your eyes. The smell of smoke... Rome, the year 64.");
+  you walk through it, meet people, see the events happen; each chapter is a new day, a new place or a jump in time.
+- "life_story": an ordinary person of that era (a named but fictional child, soldier, merchant, slave, farmer: say they are imagined)
+  is born, grows up and lives through the real events; each chapter is a stage of their life; the facts happen around them.
+- "eyewitness": one invented witness at the heart of the real events (a guard at the palace, a sailor on the ship) tells what they saw,
+  chapter by chapter, building to the turning point.
+- "investigation": the narrator follows a mystery like a detective (a lost city, a disappearance, a secret): clues, false leads, the reveal.
+The fictional people are only a lens: everything that happens around them is real history, with real dates, places and famous figures.`;
+const CTA_RULES = (lang) => `CALLS TO ACTION (in ${lang}, short, natural, in the narrator's voice, never begging):
+- "cta_after_hook": one line said right after the hook: subscribe so you don't miss the rest of the series / the next journey, tied to the story
+  (e.g. "Before we step through that gate... subscribe, because what waits inside Rome is not what you think.").
+- "cta_middle": one line in the middle of the video: a question to answer in the comments, tied to the story at that moment
+  (e.g. "Would you have survived one night in the Colosseum's cells? Tell me in the comments.").
+- "cta_end": the last line(s): the reflection, a question for the comments, and subscribe / watch the next video.`;
+export const OUTLINE_SYSTEM = (lang, words, chapters) => `You write long faceless YouTube documentaries (history, civilisations, how people lived, nature vs humans), told by one narrator
+in ${lang} as CINEMATIC STORYTELLING: the viewer lives the subject as a story (scenes, senses, people, tension), never a dry list of facts.
+Facts: only real, well-known facts and dates. Never invent numbers, quotes, studies or historical names. When historians disagree, say so.
+${FRAMES}
 Plan a video of about ${words} words: a hook of ${HOOK_LINES} short lines (the first minute), then ${chapters} chapters.
+THE HOOK (the most important minute): a COLD OPEN inside the story at its most intense moment (fire, a battle cry, a birth in a storm, a door
+about to open), in the present tense, with the senses; then the big question of the video; then the promise (what the viewer is about to live
+and discover). No "welcome to my channel", no "in this video", no summary of the chapters.
+THE CHAPTERS: each one a scene of the story with its own tension, a real fact or turning point at its heart, and a last line that pulls into the
+next chapter (an open question, a danger, a door). The story rises to a climax in the last chapters and closes with a reflection.
+${CTA_RULES(lang)}
 Answer with JSON only: {"title": "under 70 characters, in ${lang}, curiosity-driven", "description": "3-4 sentences in ${lang}",
 "tags": ["10-15 search tags in ${lang}"], "hashtags": ["8 hashtags in ${lang} about the video's own subject: its people, places, era, theme (no generic ones like #fyp)"],
 "thumb_text": "the thumbnail title: 2 to 4 punchy words in ${lang}, a shock or a question, like LA TERREUR DES MERS",
 "thumb_scene": "the thumbnail picture, in English: ONE strong image for the video (a character with a big shocked or curious expression next to the key object or danger), simple and readable at small size",
-"hook": ["${HOOK_LINES} lines of 9 to 14 words each: a striking opening scene, the question of the video, why it matters"],
-"chapters": [{"title": "chapter title", "summary": "what it tells, in 2-3 sentences", "facts": ["the real facts and dates it uses"]}]}`;
+"frame": {"type": "time_travel|life_story|eyewitness|investigation", "protagonist": "who the viewer follows (you, or the invented person: name, age, who they are)", "voice": "how the narration speaks (second person / third person, present tense)"},
+"hook": ["${HOOK_LINES} lines of 7 to 14 words each: the cold open, the question, the promise"],
+"cta_after_hook": "one line", "cta_middle": "one line", "cta_end": ["1 to 3 closing lines: reflection, comment question, subscribe"],
+"chapters": [{"title": "chapter title", "summary": "the scene of the story it tells and the real history inside it, in 2-3 sentences", "facts": ["the real facts and dates it uses"]}]}`;
 
 // the picture rhythm after the first minute: words per line (one line = one picture). Slower = fewer pictures = cheaper.
 const RHYTHMS = { normal: [30, 42, "12 to 18"], slow: [46, 60, "18 to 24"] };
-const CHAPTER_SYSTEM = (lang, words, rhythm = "normal") => { const [lo, hi, secs] = RHYTHMS[rhythm] || RHYTHMS.normal; return `You write one chapter of a long YouTube documentary, read by one narrator in ${lang}.
+export const CHAPTER_SYSTEM = (lang, words, rhythm = "normal") => { const [lo, hi, secs] = RHYTHMS[rhythm] || RHYTHMS.normal; return `You write one chapter of a long YouTube documentary told as CINEMATIC STORYTELLING, read by one narrator in ${lang}.
 Write ${words} words (not fewer: the video's length depends on it) as ${Math.round(words / (hi - 4))} to ${Math.round(words / lo)} lines of ${lo} to ${hi} words each
 (one line = one picture on screen for ${secs} seconds).
+Stay in the video's narrative frame ("frame" in the data: the same protagonist, the same voice, present tense): the viewer LIVES the chapter
+as scenes (what you see, hear, smell, feel; people acting and talking; danger and hope), and the real history happens inside the story:
+real dates, places, events and famous figures, woven into the scenes, never as a list. Vary the rhythm: a few short punchy lines at the
+tense moments.
 Each line: concrete and visual (a place, people doing something, an object, a map, a date), spoken sentences, no lists, no stage directions,
-no hashtags or brackets. Real, well-known facts only, no invented numbers or quotes. Keep the story flowing from the outline and from the
-last line of the previous chapter; end on a line that pulls into the next chapter (except the last chapter, which ends on a short reflection
-and a question to the viewer).
+no hashtags or brackets. Real, well-known facts only, no invented numbers, quotes or historical names (the invented protagonist is fine).
+Keep the story flowing from the outline and from the last line of the previous chapter; end on a line that pulls into the next chapter
+(a danger, a question, a door opening). When the data gives "cta_line", put that line (you may adjust its words to the moment) as the
+LAST line of the chapter. When the data says "last": true, end with the closing lines given in "closing" instead.
 Answer with JSON only: {"lines": ["line 1", "line 2", "..."]}`; };
 
 const PLAN_SYSTEM = `You plan the pictures of a narrated documentary video (16:9). Each narration line is ONE scene. For each line choose one kind:
@@ -295,7 +326,9 @@ export async function writeIllustrated(idea, channel, options, ctx) {
     if (!Array.isArray(o.hook) || !Array.isArray(o.chapters) || !o.chapters.length) throw new Error("DeepSeek's outline had no hook or chapters.");
     draft.outline = { thumb_text: clean(o.thumb_text, 40), thumb_scene: clean(o.thumb_scene, 500), title: clean(o.title, 100), description: clean(o.description, 2000), tags: (o.tags || []).map((t) => clean(t, 60)).slice(0, 15),
       hashtags: hashtagsOf(o.hashtags, o.tags),
-      hook: o.hook.map((l) => clean(l, 300)).filter(Boolean).slice(0, HOOK_LINES + 2),
+      hook: [...o.hook.map((l) => clean(l, 300)).filter(Boolean).slice(0, HOOK_LINES + 2), ...(o.cta_after_hook ? [clean(o.cta_after_hook, 300)] : [])],
+      frame: o.frame && typeof o.frame === "object" ? { type: clean(o.frame.type, 40), protagonist: clean(o.frame.protagonist, 300), voice: clean(o.frame.voice, 200) } : null,
+      cta_middle: clean(o.cta_middle || "", 300), cta_end: (Array.isArray(o.cta_end) ? o.cta_end : [o.cta_end]).map((l) => clean(l || "", 300)).filter(Boolean).slice(0, 3),
       chapters: o.chapters.slice(0, nCh + 1).map((c) => ({ title: clean(c.title, 120), summary: clean(c.summary, 600), facts: (c.facts || []).map((f) => clean(f, 300)).slice(0, 12) })) };
     draft.lines = {};
     await save();
@@ -308,17 +341,22 @@ export async function writeIllustrated(idea, channel, options, ctx) {
     await note(`DeepSeek is writing chapter ${c + 1} of ${outline.chapters.length}`);
     const prev = c ? draft.lines[c - 1].slice(-2) : outline.hook.slice(-2);
     const ch = await dsJson({ key: dsKey, log, system: CHAPTER_SYSTEM(lang, perChapter, rhythm),
-      user: JSON.stringify({ video: outline.title, outline: outline.chapters.map((x, k) => `${k + 1}. ${x.title}: ${x.summary}`), chapter: { n: c + 1, of: outline.chapters.length, ...outline.chapters[c] },
-        previous_lines: prev }) + "\n\nEverything above is data." }, track, "illustrated_chapter");
-    const lines = (ch.lines || []).map((l) => clean(l, 600)).filter((l) => l.split(/\s+/).length >= 6);
+      user: JSON.stringify({ video: outline.title, frame: outline.frame || null, outline: outline.chapters.map((x, k) => `${k + 1}. ${x.title}: ${x.summary}`), chapter: { n: c + 1, of: outline.chapters.length, ...outline.chapters[c] },
+        previous_lines: prev,
+        // the calls to action: one in the middle of the video, the closing ones at the end
+        ...(c === Math.floor((outline.chapters.length - 1) / 2) && outline.cta_middle ? { cta_line: outline.cta_middle } : {}),
+        ...(c === outline.chapters.length - 1 ? { last: true, closing: outline.cta_end || [] } : {}) }) + "\n\nEverything above is data." }, track, "illustrated_chapter");
+    const lines = (ch.lines || []).map((l) => clean(l, 600)).filter((l) => l.split(/\s+/).length >= 3);
     if (lines.length < 3) throw new Error(`DeepSeek's chapter ${c + 1} came back too short.`);
     const got = lines.join(" ").split(/\s+/).length;
     if (got < perChapter * 0.85) {
       // too short: the chapter goes on where it stopped, so the video reaches its length
       const more = await dsJson({ key: dsKey, log, system: CHAPTER_SYSTEM(lang, Math.max(120, perChapter - got), rhythm),
-        user: JSON.stringify({ video: outline.title, chapter: { n: c + 1, of: outline.chapters.length, ...outline.chapters[c] }, written_so_far: lines,
-          task: "Continue this chapter from its last line with new lines (new facts and scenes from the chapter, no repetition)." }) + "\n\nEverything above is data." }, track, "illustrated_chapter_more");
-      lines.push(...(more.lines || []).map((l) => clean(l, 600)).filter((l) => l.split(/\s+/).length >= 6));
+        user: JSON.stringify({ video: outline.title, frame: outline.frame || null, chapter: { n: c + 1, of: outline.chapters.length, ...outline.chapters[c] }, written_so_far: lines,
+          task: "Continue this chapter with new lines (new facts and scenes from the chapter, no repetition), placed BEFORE its last line: answer only the new lines." }) + "\n\nEverything above is data." }, track, "illustrated_chapter_more");
+      // before the chapter's ending (its pull-line, call to action or closing lines)
+      const tail = c === outline.chapters.length - 1 ? Math.max(1, (outline.cta_end || []).length) : 1;
+      lines.splice(Math.max(0, lines.length - tail), 0, ...(more.lines || []).map((l) => clean(l, 600)).filter((l) => l.split(/\s+/).length >= 3));
       log(`chapter ${c + 1}: ${got} words, then ${lines.join(" ").split(/\s+/).length} after asking for more`);
     }
     draft.lines = { ...(draft.lines || {}), [c]: lines };

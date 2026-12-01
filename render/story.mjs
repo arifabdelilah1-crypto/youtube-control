@@ -410,8 +410,16 @@ where the viewer lives the story through our mascot${mascot ? ` ${mascot.name}` 
 Write ONE EPISODE in exactly ${nCh} chapters, ${words} words of narration each, ${lines} lines each (one spoken sentence per line, 4-14 words).
 
 The episode:
-- Chapter 1 opens with a hook in the first line (a concrete situation, a number, a risk), sets the goal and the rules of the challenge.
+- Cinematic storytelling: the viewer LIVES it as scenes (what you see, hear, feel; people acting and talking; danger and hope), present tense.
+  When the subject is a place, an era or a topic (the Roman Empire, a famous company, space...), drop the viewer INTO it: time travel
+  ("You open your eyes... Rome, the year 80."), or the life of an ordinary person living it from birth, with the real facts around them.
+- Chapter 1 opens with a COLD OPEN: the first line drops us into the most intense moment (a concrete situation, a number, a risk), then the
+  question, then the goal and the rules of the challenge. No greeting, no "in this video".
+- Right after the hook (line 3 to 5 of chapter 1): ONE short call to action tied to the story ("Subscribe... because what happens next
+  changes everything.").
 - Every chapter has its own mini-goal, a problem, a twist and ends on a line that makes people stay for the next one.
+- In the middle chapter: ONE line asking the viewers a question to answer in the comments, tied to that moment of the story.
+- The very end: the payoff, a question for the comments and subscribe / the next episode, in two or three short lines.
 - Real-world facts only when they are well known and true (how a business works, typical costs as ranges, famous examples); never invented
   statistics, quotes or what a real person did. Money amounts are told as rough, realistic ranges. No financial advice: it's a story.
 - Funny, warm, fast; the hero fails, learns and tries again. Nothing a child shouldn't watch, but written for teens and adults.
