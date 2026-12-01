@@ -27,6 +27,10 @@ from supertonic_voice import is_supertonic, speak
 from voice_fx import apply_fx, clean_fx, has_fx
 
 BYTES_PER_SECOND = 48_000 / 8  # Edge TTS default output: 24 kHz, 48 kbit/s mono MP3 (constant bitrate)
+# when Gemini can't speak (quota used up): Edge voices by language and gender
+EDGE_FALLBACK = {"ar": {"Male": "ar-SA-HamedNeural", "Female": "ar-SA-ZariyahNeural"}, "en": {"Male": "en-US-AndrewNeural", "Female": "en-US-AvaNeural"},
+                 "fr": {"Male": "fr-FR-HenriNeural", "Female": "fr-FR-DeniseNeural"}, "es": {"Male": "es-ES-AlvaroNeural", "Female": "es-ES-ElviraNeural"},
+                 "de": {"Male": "de-DE-ConradNeural", "Female": "de-DE-KatjaNeural"}}
 VOICE_RE = re.compile(r"^([a-z]{2,3}-[A-Z]{2}-[A-Za-z]+Neural)(-(Male|Female))?$")
 
 
@@ -141,6 +145,14 @@ async def main() -> int:
     try:
         results = await asyncio.gather(*(one(s) for s in todo), return_exceptions=True)
         errors = [r for r in results if isinstance(r, Exception)]
+        if errors and gemini and any("Gemini" in str(e) for e in errors):
+            # Gemini out of quota (or down): the whole video in the Edge voice of the same gender, so it still comes out in one voice
+            voice = EDGE_FALLBACK.get(project.get("language") or "en", EDGE_FALLBACK["en"])["Female" if project["voice"].endswith("-Female") else "Male"]
+            log(f"Gemini failed ({errors[0]}); the whole voice-over again with {voice}. Turn on billing for the Gemini key to avoid this.")
+            gemini, rate, todo = False, tts_rate(project.get("voice_rate")), scenes
+            db.update("video_projects", {"id": f"eq.{project_id}"}, {"voice": f"{voice}-{'Female' if project['voice'].endswith('-Female') else 'Male'}"})
+            results = await asyncio.gather(*(one(s) for s in todo), return_exceptions=True)
+            errors = [r for r in results if isinstance(r, Exception)]
         if errors:
             raise errors[0]
         db.update("video_projects", {"id": f"eq.{project_id}"}, {"status": "ready", "error": None})

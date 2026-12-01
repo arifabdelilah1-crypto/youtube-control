@@ -40,7 +40,7 @@ function quality(input, W, H, TOTAL, words, scenes) {
     code_chars: input.code.length, per_shot: per } };
 }
 
-const out = (o) => { process.stdout.write(JSON.stringify(o)); process.exit(0); };
+const out = (o) => { fs.writeSync(1, JSON.stringify(o)); process.exit(0); };  // writeSync: a big report must not be cut by exit
 
 try {
   const input = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));

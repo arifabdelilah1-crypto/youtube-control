@@ -55,7 +55,9 @@ def _pcm(text: str, voice: str, lang: str, style: str) -> tuple[bytes, str]:
     body = {"contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
     last = None
-    for model in [m for m in MODELS if m not in _dead] or MODELS[-1:]:
+    if all(m in _dead for m in MODELS):
+        raise RuntimeError("Gemini voice failed: the Gemini key's quota is used up (turn on billing for it in Google AI Studio)")
+    for model in [m for m in MODELS if m not in _dead]:
         for attempt in range(4):
             req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                                          data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": _api_key()})
@@ -66,8 +68,8 @@ def _pcm(text: str, voice: str, lang: str, style: str) -> tuple[bytes, str]:
             except urllib.error.HTTPError as e:
                 msg = e.read().decode(errors="replace")[:300]
                 last = f"{model} {e.code}: {msg}"
-                if e.code == 429 and ("PerDay" in msg or "quota" in msg.lower()) and model != MODELS[-1]:
-                    _dead.add(model); log(f"{model}: quota used up, using {MODELS[-1]}"); break
+                if e.code == 429 and ("PerDay" in msg or "quota" in msg.lower()):
+                    _dead.add(model); log(f"{model}: quota used up"); break
                 if e.code in (429, 500, 503) and attempt < 3:
                     time.sleep(8 * (attempt + 1)); continue
                 break
