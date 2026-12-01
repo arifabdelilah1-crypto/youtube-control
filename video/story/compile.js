@@ -69,7 +69,8 @@ export function compileFilm(code, env) {
   // eslint-disable-next-line no-new-func
   const make = new Function("React", "K", "T", "W", "H", "FPS", "TOTAL", "cue", "cueEnd", "at", "SCENES",
     `"use strict";\nconst { ${NAMES.join(", ")} } = K;\n${js}\n;if (typeof Film !== "function") throw new Error("The film code must define: function Film({ f })");\nreturn Film;`);
-  return make(React, K, T, W, H, FPS, TOTAL, cue, cueEnd, at, scenes);
+  // env.kit: the kit with its components wrapped (the film check counts what each shot draws)
+  return make(React, env.kit || K, T, W, H, FPS, TOTAL, cue, cueEnd, at, scenes);
 }
 
 /** Absolute word times from the renderer's scenes (each scene's caption groups hold its words, in seconds from the scene start). */

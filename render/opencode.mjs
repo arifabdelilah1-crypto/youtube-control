@@ -49,21 +49,30 @@ Edit only plan.md and film.jsx. Never edit check.mjs, task.json, lines.json or e
  * What the film still lacks, from the check's quality report (story_check.mjs quality()), as short instructions; [] = good enough.
  * The bar comes from Claude's films (render/filmlab.mjs): a shot every 2.5-4 s, full frames, characters on screen, always something moving.
  */
-export function qualityIssues(q, { atlas = false, long = false } = {}) {
+export function qualityIssues(q, { atlas = false, long = false, portrait = true } = {}) {
   if (!q) return [];
   const out = [];
-  const maxShot = long ? 6.5 : 5;
-  const wantShots = Math.max(long ? 8 : 6, Math.round(q.seconds / (long ? 4.5 : 3.6)));
+  const maxShot = long ? 7.5 : 6.5;
+  const wantShots = Math.max(long ? 8 : 6, Math.round(q.seconds / (long ? 4.5 : 4)));
+  const per = q.per_shot || [];
   if (q.shots < wantShots) out.push(`Only ${q.shots} shots for ${q.seconds} s of narration: make at least ${wantShots} (a new shot every 2.5-4 s, on its key word).`);
-  for (const [i, p] of (q.per_shot || []).entries()) {
+  let empty = 0;
+  for (const [i, p] of per.entries()) {
     const at = `Shot ${i + 1} (at ${(p.f / 30).toFixed(1)} s)`;
-    if (p.len > maxShot && i < q.per_shot.length - 1) out.push(`${at} lasts ${p.len} s: split it into two shots (change the framing on a key word).`);
-    if (p.shapes < (long ? 45 : 60)) out.push(`${at} is nearly empty (${p.shapes} shapes): give it a full set (Room / Outside / Stage or your own scenery), props, light and air like the examples.`);
-    if (!atlas && !p.figs && i > 0 && i < q.per_shot.length - 1 && (q.per_shot[i - 1]?.figs === 0)) out.push(`${at}: two shots in a row without a character: the characters carry the story, bring them back.`);
-    if (!p.moving) out.push(`${at} doesn't move: add motion (a walk with keys(), a breath, a blink, a push of the camera, dust or rain, a flickering light).`);
+    if (p.len > maxShot && i < per.length - 1) out.push(`${at} lasts ${p.len} s: split it into two shots (change the framing on a key word).`);
+    if (p.shapes < 30 && ++empty > 1) out.push(`${at} is nearly empty (${p.shapes} shapes): build a full set (Room / Outside or your own scenery), props, light and air like the examples.`);
+    if (!p.moving) out.push(`${at} doesn't move: add motion (a walk with keys(), a gesture, a push of the camera, dust or rain, a flickering light).`);
+    if (!atlas && i > 0 && !p.figs && !per[i - 1].figs) out.push(`${at}: two shots in a row without a character: bring the characters back, they carry the story.`);
   }
   if (q.cues < Math.min(q.lines, 8)) out.push(`Only ${q.cues} actions are timed with cue(): time each shot and each key action to its word with cue("exact words").`);
-  if (!atlas && q.shots_without_character > Math.max(2, Math.round(q.shots * 0.25))) out.push(`${q.shots_without_character} shots have no character: keep the hero on screen in most shots.`);
+  if (atlas) return out;
+  if (q.shots_without_character > Math.max(2, Math.round(q.shots * 0.25))) out.push(`${q.shots_without_character} shots have no character: keep the hero on screen in most shots.`);
+  if (q.closeups < (q.seconds > 25 ? 2 : 1)) out.push(`No real close-up (${q.closeups}): on the 2-3 strongest emotional beats, cut to a close-up of the face: zoom: [1.2, 1.32], focus on the character's head, the mood clearly visible.`);
+  if (q.avg_props < 1.8) out.push(`The sets are bare (${q.avg_props} props a shot on average; our films have 2-3): furnish every place (a lamp, a window, a table, a door, a car, shelves...) and DRAW the story's own objects yourself in SVG (a cage, a machine, a letter, a trophy, a ball...), as the examples do.`);
+  if (q.symbols > 5) out.push(`${q.symbols} <Symbol> icons: symbols (stars, ticks, crosses, !) are a shortcut. Keep at most 3 and SHOW the thing itself (an object, an action, a face).`);
+  if (q.bare_stage > 2) out.push(`${q.bare_stage} shots are an empty stage with a spotlight: use real places (Room, Outside, your own scenery) for most shots; a bare stage at most twice.`);
+  if (q.fig_size && q.fig_size < (portrait ? 1.35 : 1.0)) out.push(`The characters are small (size s=${q.fig_size}): use s ${portrait ? "1.5-1.8" : "1.1-1.4"} for medium shots, bigger for close-ups.`);
+  if (q.sets?.length === 1 && q.shots >= 8) out.push(`Every shot is in the same set: vary the places as the story moves (inside, outside, a close-up insert on an object).`);
   return out;
 }
 
@@ -135,7 +144,7 @@ const code = fs.existsSync("film.jsx") ? fs.readFileSync("film.jsx", "utf8") : "
 if (!code.trim()) { console.log("FAILED: film.jsx is empty: write the film first."); process.exit(1); }
 const r = runCheck(${JSON.stringify(ROOT)}, code, JSON.parse(fs.readFileSync("lines.json", "utf8")), ${JSON.stringify(aspect)}, ${Number(step) || 0}, { stats: ${gate ? "true" : "false"} });
 if (!r.ok) { console.log("FAILED: " + r.error); process.exit(1); }
-const issues = qualityIssues(r.quality, ${JSON.stringify(gateOpts)});
+const issues = qualityIssues(r.quality, ${JSON.stringify({ portrait: aspect !== "16:9", ...gateOpts })});
 if (issues.length) { console.log("QUALITY: the film works but is not good enough yet. Fix all of these, then run node check.mjs again:\\n- " + issues.join("\\n- ")); process.exit(1); }
 console.log("OK: the film passed the check on " + r.frames + " frames" + (r.quality ? " (" + r.quality.shots + " shots, " + r.quality.avg_shapes + " shapes a shot)" : "") + ".");
 process.exit(0);
@@ -155,7 +164,7 @@ process.exit(0);
       if (!film) { last = `film.jsx was not written (${res.err.slice(-200) || "no output"})`; continue; }
       const check = runCheck(ROOT, film, lines, aspect, step, gate ? { stats: true } : {});
       if (!check.ok) { last = `FAILED: ${check.error}`; log(`opencode film failed the check (${t + 1}): ${String(check.error).slice(0, 200)}`); continue; }
-      const issues = gate ? qualityIssues(check.quality, gateOpts) : [];
+      const issues = gate ? qualityIssues(check.quality, { portrait: aspect !== "16:9", ...gateOpts }) : [];
       const plan = fs.existsSync(path.join(dir, "plan.md")) ? fs.readFileSync(path.join(dir, "plan.md"), "utf8") : "";
       const { quality, ...basic } = check;
       const done = { film, check: basic, quality: quality ? { ...quality, per_shot: undefined } : null, issues, plan, usage };
