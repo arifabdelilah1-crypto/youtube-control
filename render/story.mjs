@@ -146,12 +146,12 @@ function parseOutput(text) {
 }
 
 /** One DeepSeek call for a narration (JSON). Returns {text, usage} like claude(). */
-async function deepseek({ key, system, user, maxTokens = 8000, log }) {
+async function deepseek({ key, system, user, maxTokens = 8000, log, model = null }) {
   let r, data;
   for (let attempt = 0; attempt < 3; attempt++) {
     r = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: process.env.DEEPSEEK_MODEL || "deepseek-chat", response_format: { type: "json_object" }, temperature: 0.7, max_tokens: maxTokens,
+      body: JSON.stringify({ model: model || process.env.DEEPSEEK_MODEL || "deepseek-chat", response_format: { type: "json_object" }, temperature: 0.7, max_tokens: maxTokens,
         messages: [{ role: "system", content: system }, { role: "user", content: `${dateNote()}\n\n${user}` }] }),
       signal: AbortSignal.timeout(300000),
     }).catch((e) => ({ ok: false, status: 0, text: async () => e.message }));
@@ -161,6 +161,36 @@ async function deepseek({ key, system, user, maxTokens = 8000, log }) {
   }
   if (!data) throw new Error(`DeepSeek didn't answer (${r?.status})`);
   return { text: data.choices?.[0]?.message?.content || "", usage: { input_tokens: data.usage?.prompt_tokens || 0, output_tokens: data.usage?.completion_tokens || 0 } };
+}
+/**
+ * The story editor's pass (DeepSeek's stronger model): reads the first narration like a head writer and rewrites it to hold
+ * viewers: a hook that stops the scroll, rising stakes, one real twist, every line something you can SEE, a payoff and an ending
+ * that lands. Same JSON back; the first draft is kept when the pass fails.
+ */
+const EDITOR_SYSTEM = (islamic) => `You are the head writer of a faceless YouTube Shorts story channel with millions of views. You get a first draft
+(JSON: title, hook_text, description, hashtags, tags, voice_style, voice_gender, lines) and return it improved, same JSON keys.
+Check and fix, line by line:
+1. HOOK (line 1, at most 9 words): a concrete object, number, danger or contradiction that makes the viewer need the next line.
+   Never start with a question about the viewer's opinion, never "Did you know", never a greeting.
+2. Each line adds something new and raises the stakes or the curiosity; cut every line that only repeats or explains.
+3. One real turning point around two thirds in: a reveal or a fact that flips what the viewer expected.
+4. Every line is SEEN: a character does something or something happens (the film is animated from the lines). Replace abstract
+   words (important, amazing, success, things) with concrete actions and objects.
+5. Spoken rhythm: short sentences (3-10 words), natural for a native speaker of the language, no translationese, no clichés.
+   "..." only for one or two dramatic pauses.
+6. ENDING: the payoff shown as an action, then a last short line that lands (a question to the viewer, a twist${islamic ? ", or the moral in one short sentence (keep the Islamic rules: no invented hadith or verse, no depiction of prophets)" : ""}).
+7. Keep facts true: never add numbers, studies, names or quotes that weren't in the draft unless they are famous and certain.
+8. Keep the language of the draft and about the same number of words and lines. The title: curiosity, under 70 characters, no clickbait lie.
+Answer with JSON only.`;
+async function polishNarration({ dsKey, meta, user, islamic, log, track }) {
+  try {
+    const r = await deepseek({ key: dsKey, log, model: "deepseek-v4-pro", system: EDITOR_SYSTEM(islamic),
+      user: `${user}\n\nFIRST DRAFT:\n${JSON.stringify(meta)}` });
+    await track(r.usage, "story_narration_edit", "deepseek-v4-pro");
+    const out = jsonOf(r.text);
+    if (!Array.isArray(out.lines) || out.lines.length < Math.max(3, meta.lines.length * 0.6)) return meta;
+    return { ...meta, ...out };
+  } catch (e) { log(`narration edit skipped: ${e.message}`); return meta; }
 }
 const jsonOf = (text) => { const a = text.indexOf("{"), b = text.lastIndexOf("}"); return JSON.parse(text.slice(a, b + 1)); };
 /** Who writes the narration: talking maps by default by DeepSeek (cheaper), other stories by Claude, unless options.writer says. */
@@ -280,7 +310,7 @@ export async function writeStoryFilm(idea, channel, options, ctx) {
     await rest("POST", "ai_runs", "", { idea_id: idea.id, kind, model: m, prompt_tokens: usage.input_tokens || 0, completion_tokens: usage.output_tokens || 0, ok: true }).catch((e) => log(`ai_runs: ${e.message}`));
   };
 
-  let meta, film, check;
+  let meta, film, check, ocInfo = null;
   if (byOC) {
     // 1. DeepSeek writes the narration; 2. OpenCode codes the film for those exact lines, running the check and fixing until it passes
     await note("DeepSeek is writing the narration");
@@ -288,11 +318,14 @@ export async function writeStoryFilm(idea, channel, options, ctx) {
     await track(nar.usage, "story_narration", "deepseek-flash");
     meta = jsonOf(nar.text);
     if (!Array.isArray(meta.lines) || !meta.lines.length) throw new Error("DeepSeek's narration had no lines.");
+    await note("The story editor is tightening the narration");
+    meta = await polishNarration({ dsKey, meta, user, islamic, log, track });
     meta.lines = meta.lines.map((l) => String(l).replace(/[#[\]{}<>]/g, "").replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 20);
     await note("OpenCode is coding the film (DeepSeek)");
     const oc = await opencodeFilm({ ROOT, rules: filmRules(system), data: JSON.parse(user.slice(0, user.lastIndexOf("}") + 1)), lines: meta.lines, aspect, dsKey, log });
     await track(oc.usage, "story_film", "deepseek-v4-pro");
     ({ film, check } = oc);
+    ocInfo = { quality: oc.quality || null, quality_issues: oc.issues || [] };
   } else if (writerOf(options) === "deepseek" && dsKey) {
     // 1. DeepSeek writes the narration (and the title, description, tags); 2. Claude only draws the film for those exact lines
     await note("DeepSeek is writing the narration");
@@ -339,7 +372,7 @@ export async function writeStoryFilm(idea, channel, options, ctx) {
     ai: { ...(idea.ai || {}), style: "story", language, aspect, length, hook_text: String(meta.hook_text || "").slice(0, 40), music_mood: "none",
       brief: { subject: title, kind: "story", feeling: "", voice_style: vs, voice_gender: ["male", "female"].includes(meta.voice_gender) ? meta.voice_gender : "any",
         music_mood: "none", music_words: [], thumbnail_style: "dark" },
-      story: { code: film, look: options.look || "noir", model: byOC ? `opencode/${OPENCODE_MODEL}` : model, writer: writerOf(options), lines, cost_usd: Math.round(cost * 10000) / 10000, tokens: [tokensIn, tokensOut], checked_frames: check.frames },
+      story: { code: film, look: options.look || "noir", model: byOC ? `opencode/${OPENCODE_MODEL}` : model, writer: writerOf(options), lines, cost_usd: Math.round(cost * 10000) / 10000, tokens: [tokensIn, tokensOut], checked_frames: check.frames, ...(ocInfo || {}) },
       ...(campaign ? { campaign: { ...idea.ai.campaign, rule_check: (Array.isArray(meta.rule_check) ? meta.rule_check : []).slice(0, 30)
         .map((r) => ({ rule: String(r?.rule || "").slice(0, 200), ok: r?.ok !== false, note: String(r?.note || "").slice(0, 240) })) } } : {}) },
   });
