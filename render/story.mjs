@@ -195,10 +195,10 @@ async function polishNarration({ dsKey, meta, user, islamic, log, track }) {
 const jsonOf = (text) => { const a = text.indexOf("{"), b = text.lastIndexOf("}"); return JSON.parse(text.slice(a, b + 1)); };
 /** Who writes the narration: talking maps by default by DeepSeek (cheaper), other stories by Claude, unless options.writer says. */
 // "opencode": DeepSeek writes the narration and OpenCode (+ DeepSeek) codes the film, checking and fixing it itself: no Claude at all
-// default: app_settings story_writer via the job (STORY_WRITER), else Claude (talking maps: DeepSeek's narration); OpenCode is tuned to
-// Claude's quality in the film lab (render/filmlab.mjs) and becomes the default once approved
+// default: STORY_WRITER when set, else OpenCode + DeepSeek; OpenCode is tuned to
+// Claude's quality in the film lab (render/filmlab.mjs): the default since 2026-12-01
 const writerOf = (options) => (["claude", "deepseek", "opencode"].includes(options.writer) ? options.writer
-  : ["claude", "deepseek", "opencode"].includes(process.env.STORY_WRITER) ? process.env.STORY_WRITER : options.look === "atlas" ? "deepseek" : "claude");
+  : ["claude", "deepseek", "opencode"].includes(process.env.STORY_WRITER) ? process.env.STORY_WRITER : "opencode");
 const filmRules = (system) => system.replace(/\n*ANSWER FORMAT, exactly:[\s\S]*$/, "");
 
 /** One streamed Claude call (no time limit in the job). Returns {text, usage}. */

@@ -1441,8 +1441,8 @@ VIEWS.animation = async () => {
   f.aspect.addEventListener("change", () => { fillLengths(f.aspect.value === "16:9" ? "long3" : "short45"); showFormat(); showCost(); });
   f.model = h("select", { id: "a-model", class: "field" }, Object.entries(EXPLAINER_MODELS).map(([v, m]) => h("option", { value: v, selected: animUi.model === v, text: m.label })));
   // Story films: who codes the film. OpenCode (open-source coding agent) + DeepSeek writes, checks and fixes its own film, without Claude
-  f.writer = h("select", { id: "a-writer", class: "field" }, [["claude", "Claude"], ["opencode", "OpenCode + DeepSeek (test)"]]
-    .map(([v, t]) => h("option", { value: v, selected: (animUi.writer || "claude") === v, text: t })));
+  f.writer = h("select", { id: "a-writer", class: "field" }, [["opencode", "OpenCode + DeepSeek (default)"], ["claude", "Claude"]]
+    .map(([v, t]) => h("option", { value: v, selected: (animUi.writer || "opencode") === v, text: t })));
   f.writer.addEventListener("change", () => { animUi.writer = f.writer.value; });
   f.voice = h("select", { id: "a-voice", class: "field" });
   // Illustrated: the two cost levers
@@ -1537,7 +1537,7 @@ VIEWS.animation = async () => {
     h("div", { class: "form-grid anim-subject" }, field("a-subject", "Subject", f.subject), field("a-idea", "Or one of your ideas", f.idea)),
     h("div", { class: "form-grid" }, field("a-channel", "Network", f.channel), field("a-language", "Language", f.language), field("a-aspect", "Format", f.aspect, formatNote), field("a-length", "Length", f.length)),
     h("div", { class: "form-grid" }, field("a-model", "AI that writes and draws it", f.model, cost), field("a-voice", "Voice", f.voice)),
-    h("div", { class: "form-grid" }, field("a-writer", "Story films: film writer", f.writer, h("p", { class: "muted small", style: "margin:0", text: "OpenCode is an open-source coding agent: with DeepSeek it writes the film, runs our check and fixes it itself. Much cheaper than Claude; we're testing its quality." }))),
+    h("div", { class: "form-grid" }, field("a-writer", "Story films: film writer", f.writer, h("p", { class: "muted small", style: "margin:0", text: "OpenCode (open-source coding agent) with DeepSeek writes the film, checks it against our quality bar and fixes it itself. Much cheaper than Claude, which stays available here." }))),
     h("div", { class: "gen-checks" },
       h("label", { class: "row ed-check" }, f.music, " Background music that fits the subject"),
       h("label", { class: "row ed-check" }, f.next, " Schedule it in the next free slot if every check passes")),
