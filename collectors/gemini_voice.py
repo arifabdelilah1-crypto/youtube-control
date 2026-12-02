@@ -71,7 +71,8 @@ def _pcm(text: str, voice: str, lang: str, style: str) -> tuple[bytes, str]:
                 last = f"{model} {e.code}: {msg[:300]}"
                 # the day's quota is gone: this model is done for the job; a per-minute limit only means waiting a little
                 if e.code == 429 and re.search(r"PerDay|per day", msg):
-                    _dead.add(model); log(f"{model}: daily quota used up"); break
+                    q = re.search(r'"quotaId":\s*"([^"]+)"[\s\S]{0,200}?"quotaValue":\s*"(\d+)"', msg)
+                    _dead.add(model); log(f"{model}: daily quota used up ({q.group(1)} = {q.group(2)} a day)" if q else f"{model}: daily quota used up"); break
                 if e.code in (429, 500, 503) and attempt < 6:
                     wait = re.search(r'"retryDelay":\s*"(\d+)', msg)
                     time.sleep(min(70, int(wait.group(1)) + 2) if wait else 10 * (attempt + 1)); continue
@@ -97,3 +98,62 @@ def speak(text: str, voice: str, rate, lang: str, style: str = "natural") -> tup
         duration = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3)]))
         log(f"    {name} ({model}) {duration:.1f}s")
         return mp3.read_bytes(), word_timings(text, mp3, lang, duration), round(duration, 3)
+
+
+def speak_many(texts: list[str], voice: str, rate, lang: str, style: str = "natural") -> list[tuple[bytes, list[dict], float]]:
+    """All the scenes of a video in as few requests as possible (Gemini's preview voices allow few requests a day):
+    consecutive scenes are read together (up to ~180 words, one request for a Short), then faster-whisper times the words and
+    the audio is cut back into one MP3 per scene, between the scenes' words. Returns [(mp3, words, duration)] in the scenes' order."""
+    from supertonic_voice import _load_whisper, align_words, script_words
+    name = VOICE_RE.match(voice).group(1)
+    speed = max(0.7, min(1.6, float(rate or 1)))
+    chunks, cur, n = [], [], 0
+    for i, t in enumerate(texts):
+        w = len(t.split())
+        if cur and n + w > 180:
+            chunks.append(cur); cur, n = [], 0
+        cur.append(i); n += w
+    if cur:
+        chunks.append(cur)
+    out: list = [None] * len(texts)
+    for ch in chunks:
+        joined = "\n\n".join(texts[i] for i in ch)
+        pcm, model = _pcm(joined, name, lang, style)
+        with tempfile.TemporaryDirectory() as folder:
+            raw, wav = Path(folder) / "all.pcm", Path(folder) / "all.wav"
+            raw.write_bytes(pcm)
+            af = f"atempo={speed:.3f}" if abs(speed - 1) > 0.01 else "anull"
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", str(raw), "-af", af, str(wav)], check=True)
+            total = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(wav)]))
+            try:
+                segments, _ = _load_whisper().transcribe(str(wav), language=lang, word_timestamps=True)
+                heard = [(w.word, w.start, w.end) for seg in segments for w in seg.words]
+            except Exception as e:  # noqa: BLE001
+                log(f"Word timing failed: {e}"); heard = []
+            timed = align_words(joined, heard, total) if heard else []
+            counts = [len(script_words(texts[i])) for i in ch]
+            if len(timed) != sum(counts):
+                # no usable timing: the scenes share the audio by length (words spaced evenly inside)
+                chars = [max(1, len(texts[i])) for i in ch]
+                pos, timed = 0.0, []
+                for i, c in zip(ch, chars):
+                    span = total * c / sum(chars)
+                    ws = script_words(texts[i])
+                    timed += [{"w": w, "s": pos + span * k / len(ws), "e": pos + span * (k + 1) / len(ws)} for k, w in enumerate(ws)]
+                    pos += span
+            groups, k = [], 0
+            for c in counts:
+                groups.append(timed[k:k + c]); k += c
+            for j, (i, g) in enumerate(zip(ch, groups)):
+                first, last = g[0]["s"], g[-1]["e"]
+                prev_end = groups[j - 1][-1]["e"] if j else None
+                next_start = groups[j + 1][0]["s"] if j + 1 < len(groups) else None
+                a = max(0.0, (prev_end + first) / 2 if prev_end is not None else first - 0.1)
+                b = min(total, (last + next_start) / 2 if next_start is not None else last + 0.35)
+                mp3 = Path(folder) / f"s{i}.mp3"
+                subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(wav), "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-b:a", "128k", str(mp3)], check=True)
+                dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3)]))
+                words = [{"w": w["w"], "s": round(max(0.0, w["s"] - a), 3), "e": round(min(dur, max(0.0, w["e"] - a)), 3)} for w in g]
+                out[i] = (mp3.read_bytes(), words, round(dur, 3))
+        log(f"    {name} ({model}): {len(ch)} scenes in one request, {total:.1f}s")
+    return out

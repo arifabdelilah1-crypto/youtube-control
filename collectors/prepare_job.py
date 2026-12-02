@@ -22,7 +22,7 @@ import sys
 import edge_tts
 
 from common import DB, HTTP, SUPABASE_KEY, SUPABASE_URL, log, require_env
-from gemini_voice import is_gemini, speak as gemini_speak
+from gemini_voice import is_gemini, speak_many as gemini_many
 from supertonic_voice import is_supertonic, speak
 from voice_fx import apply_fx, clean_fx, has_fx
 
@@ -118,15 +118,17 @@ async def main() -> int:
 
     sem = asyncio.Semaphore(1 if supertonic else 2 if gemini else 4)  # Gemini: few at a time (per-minute limit)  # Supertonic-3 already uses every processor for one line
 
+    made: dict = {}  # Gemini: every scene's voice made up front, in as few requests as possible
+
     async def one(scene: dict) -> None:
         text = re.sub(r"\s+", " ", scene["text"]).strip()
         if not text:
             return
         async with sem:
-            if supertonic:
+            if gemini and scene["id"] in made:
+                audio, words, duration = made[scene["id"]]
+            elif supertonic:
                 audio, words, duration = await asyncio.to_thread(speak, text, voice, rate, project.get("language") or "en")
-            elif gemini:
-                audio, words, duration = await asyncio.to_thread(gemini_speak, text, voice, rate, project.get("language") or "en", style)
             else:
                 audio, words = await synthesize(text, voice, rate)
                 duration = round(len(audio) / BYTES_PER_SECOND, 3)
@@ -143,9 +145,17 @@ async def main() -> int:
         log(f"  scene {scene['idx'] + 1}: {duration:.2f}s, {len(words)} words")
 
     try:
-        results = await asyncio.gather(*(one(s) for s in todo), return_exceptions=True)
-        errors = [r for r in results if isinstance(r, Exception)]
-        if errors and gemini and any("Gemini" in str(e) for e in errors):
+        errors = []
+        if gemini:
+            spoken = [s for s in todo if re.sub(r"\s+", " ", s["text"]).strip()]
+            try:
+                outs = await asyncio.to_thread(gemini_many, [re.sub(r"\s+", " ", s["text"]).strip() for s in spoken], voice, rate, project.get("language") or "en", style)
+                made.update({s["id"]: o for s, o in zip(spoken, outs)})
+            except Exception as e:  # noqa: BLE001 — handled below: the whole video in an Edge voice
+                errors = [e]
+        results = await asyncio.gather(*(one(s) for s in todo), return_exceptions=True) if not errors else []
+        errors = errors or [r for r in results if isinstance(r, Exception)]
+        if errors and gemini:
             # Gemini out of quota (or down): the whole video in the Edge voice of the same gender, so it still comes out in one voice
             voice = EDGE_FALLBACK.get(project.get("language") or "en", EDGE_FALLBACK["en"])["Female" if project["voice"].endswith("-Female") else "Male"]
             log(f"Gemini failed ({errors[0]}); the whole voice-over again with {voice}. Turn on billing for the Gemini key to avoid this.")
