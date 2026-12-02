@@ -137,7 +137,7 @@ async function writeScript(idea, channel, options) {
 /** Explainer style: Claude writes the voice-over and the drawing of each scene in one go (supabase/functions/explainer). */
 const MODEL_LABELS = { "claude-opus-5-5": "Claude Opus 5.5", "claude-fable-5-2": "Claude Fable 5.2", "claude-sonnet-5-5": "Claude Sonnet 5.5" };
 // lengths Claude writes chapter by chapter (supabase/functions/explainer/plan.ts LENGTHS)
-const CHAPTERED = { long5: 3, long8: 4, long10: 5 };
+const CHAPTERED = { long5: 3, long8: 4, long10: 5, long14: 7 };
 async function planExplainer(idea, channel, options, note) {
   const model = MODEL_LABELS[options.ai_model] ? options.ai_model : "claude-opus-5-5";
   const aspect = options.aspect === "16:9" ? "16:9" : "9:16";

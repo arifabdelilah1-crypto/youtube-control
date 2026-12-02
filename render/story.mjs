@@ -15,7 +15,7 @@ const PRICES = { "claude-opus-5-5": [4, 20], "claude-fable-5-2": [8, 40], "claud
 // words of narration for each length (second-person stories are told fast: ~2.6 words a second)
 const LENGTHS = { short30: [70, 85, "6 to 8"], short45: [100, 120, "8 to 11"], short60: [140, 160, "10 to 13"] };
 // long YouTube videos (16:9), written in chapters: [chapters, words per chapter, lines per chapter]
-export const LONG = { long5: [5, "110 to 130", "10 to 13"], long8: [8, "115 to 135", "11 to 14"] };
+export const LONG = { long5: [5, "110 to 130", "10 to 13"], long8: [8, "115 to 135", "11 to 14"], long14: [12, "150 to 170", "13 to 16"] };
 const LANG_NAMES = { en: "English", fr: "French", ar: "Modern Standard Arabic (فصحى, never Darija or another dialect)", es: "Spanish", de: "German", it: "Italian", pt: "Portuguese", nl: "Dutch" };
 
 const KIT_DOC = `KIT (all already in scope, no imports):
@@ -536,12 +536,13 @@ async function writeLongStory(idea, channel, options, ctx) {
     await saveDraft({ meta, films: films_ });
     return film;
   };
-  await note(`Drawing chapter 1 of ${chapters.length}`);
-  const films = [await drawChapter(0)];
-  let done = 1;
-  const rest_ = chapters.slice(1).map((_, k) => k + 1);
-  for (let k = 0; k < rest_.length; k += 4) {
-    const batch = await Promise.allSettled(rest_.slice(k, k + 4).map(async (i) => { const fl = await drawChapter(i); done++; await note(`Drawing the chapters: ${done} of ${chapters.length} done`); return fl; }));
+  // Claude: chapter 1 alone first (it writes the shared prompt cache), then 4 at a time; OpenCode (no cache): 6 at a time from the start
+  const par = byOC ? 6 : 4;
+  const films = byOC ? [] : [await (note(`Drawing chapter 1 of ${chapters.length}`), drawChapter(0))];
+  let done = films.length;
+  const rest_ = chapters.map((_, k) => k).slice(films.length);
+  for (let k = 0; k < rest_.length; k += par) {
+    const batch = await Promise.allSettled(rest_.slice(k, k + par).map(async (i) => { const fl = await drawChapter(i); done++; await note(`Drawing the chapters: ${done} of ${chapters.length} done`); return fl; }));
     const failed = batch.find((b) => b.status === "rejected");
     if (failed) throw failed.reason;
     films.push(...batch.map((b) => b.value));

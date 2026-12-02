@@ -1388,10 +1388,10 @@ const animUi = { look: "glow", model: "claude-opus-5-5", length: "short45", aspe
 const MIX_DRAW_LOOKS = Object.entries(ANIM_LOOKS).filter(([k, l]) => !l.story && !l.mix && k !== "kinetic");
 // past 3 minutes each chapter re-reads the rules and the outline: measured about 1.45 times the per-minute price (Opus, 5 min: $0.47)
 // Story stick: Claude writes the whole film (most of the price is the code it writes), measured on test films
-const STORY_LENGTHS = { "9:16": [["short30", "About 30 s", 0.5], ["short45", "About 45 s", 0.75], ["short60", "About 1 min", 1]], "16:9": [["short45", "About 45 s", 0.75], ["short60", "About 1 min", 1]] };
+const STORY_LENGTHS = { "9:16": [["short30", "About 30 s", 0.5], ["short45", "About 45 s", 0.75], ["short60", "About 1 min", 1]], "16:9": [["short45", "About 45 s", 0.75], ["short60", "About 1 min", 1], ["long5", "Episode · about 5 min", 5], ["long8", "Episode · about 8 min", 8], ["long14", "Episode · about 14 min", 14]] };
 const STORY_MODELS = { "claude-opus-5-5": { base: 0.05, perMinute: 0.45 }, "claude-fable-5-2": { base: 0.1, perMinute: 0.9 }, "claude-sonnet-5-5": { base: 0.025, perMinute: 0.23 } };
 const storyCost = (model, length) => {
-  const m = STORY_MODELS[model] || STORY_MODELS["claude-opus-5-5"], minutes = STORY_LENGTHS["9:16"].find(([k]) => k === length)?.[2] || 0.75;
+  const m = STORY_MODELS[model] || STORY_MODELS["claude-opus-5-5"], minutes = [...STORY_LENGTHS["9:16"], ...STORY_LENGTHS["16:9"]].find(([k]) => k === length)?.[2] || 0.75;
   return m.base + m.perMinute * minutes;
 };
 const animCost = (model, length) => {

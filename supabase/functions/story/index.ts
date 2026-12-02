@@ -21,7 +21,7 @@ const GH_TOKEN = Deno.env.get("GITHUB_TOKEN") ?? "";
 const GH_REPO = Deno.env.get("GITHUB_REPO") ?? "";
 const LOOKS = new Set(["noir", "paper", "pop", "atlas", "islamic"]);
 const MODELS = new Set(["claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5"]);
-const LENGTHS = new Set(["short30", "short45", "short60", "long5", "long8"]);
+const LENGTHS = new Set(["short30", "short45", "short60", "long5", "long8", "long14"]);
 const MASCOTS = new Set(["yassine", "karim", "sami"]);
 const cors = {
   "Access-Control-Allow-Origin": "*",
