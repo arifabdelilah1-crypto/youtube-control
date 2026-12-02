@@ -116,7 +116,7 @@ async def main() -> int:
     style = settings.get("voice_style") or "natural"
     log(f"Project {project_id}: {len(todo)} of {len(scenes)} scenes, voice {voice} {rate}, effects {clean_fx(fx) if has_fx(fx) else 'none'}")
 
-    sem = asyncio.Semaphore(1 if supertonic else 3 if gemini else 4)  # Supertonic-3 already uses every processor for one line
+    sem = asyncio.Semaphore(1 if supertonic else 2 if gemini else 4)  # Gemini: few at a time (per-minute limit)  # Supertonic-3 already uses every processor for one line
 
     async def one(scene: dict) -> None:
         text = re.sub(r"\s+", " ", scene["text"]).strip()

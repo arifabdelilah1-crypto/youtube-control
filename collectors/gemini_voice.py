@@ -58,7 +58,7 @@ def _pcm(text: str, voice: str, lang: str, style: str) -> tuple[bytes, str]:
     if all(m in _dead for m in MODELS):
         raise RuntimeError("Gemini voice failed: the Gemini key's quota is used up (turn on billing for it in Google AI Studio)")
     for model in [m for m in MODELS if m not in _dead]:
-        for attempt in range(4):
+        for attempt in range(7):
             req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                                          data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": _api_key()})
             try:
@@ -66,12 +66,14 @@ def _pcm(text: str, voice: str, lang: str, style: str) -> tuple[bytes, str]:
                 part = data["candidates"][0]["content"]["parts"][0]["inlineData"]
                 return base64.b64decode(part["data"]), model
             except urllib.error.HTTPError as e:
-                msg = e.read().decode(errors="replace")[:300]
-                last = f"{model} {e.code}: {msg}"
-                if e.code == 429 and ("PerDay" in msg or "quota" in msg.lower()):
-                    _dead.add(model); log(f"{model}: quota used up"); break
-                if e.code in (429, 500, 503) and attempt < 3:
-                    time.sleep(8 * (attempt + 1)); continue
+                msg = e.read().decode(errors="replace")[:2000]
+                last = f"{model} {e.code}: {msg[:300]}"
+                # the day's quota is gone: this model is done for the job; a per-minute limit only means waiting a little
+                if e.code == 429 and re.search(r"PerDay|per day", msg):
+                    _dead.add(model); log(f"{model}: daily quota used up"); break
+                if e.code in (429, 500, 503) and attempt < 6:
+                    wait = re.search(r'"retryDelay":\s*"(\d+)', msg)
+                    time.sleep(min(70, int(wait.group(1)) + 2) if wait else 10 * (attempt + 1)); continue
                 break
             except Exception as e:  # noqa: BLE001 — a dropped connection or an answer without audio: try again
                 last = f"{model}: {e}"
