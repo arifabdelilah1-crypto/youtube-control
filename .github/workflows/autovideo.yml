@@ -17,7 +17,7 @@ jobs:
           node-version: "22"   # 22: the Story style checks Claude's film code under Node's permission model (render/story_check.mjs)
           cache: npm
       - name: Install packages (the Story style's film check uses React and sucrase)
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund && (npm i --no-save --no-audit --no-fund @resvg/resvg-js@2.6.2 || true)
       - name: OpenCode (the open-source coding agent that can write Story films with DeepSeek)
         continue-on-error: true  # only the videos that ask for it need it
         timeout-minutes: 3

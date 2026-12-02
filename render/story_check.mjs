@@ -43,8 +43,11 @@ function quality(input, W, H, TOTAL, words, scenes) {
     return { f, zoom: zoomAt.get(a) || 1, len: +((b - a) / FPS).toFixed(1), shapes, figs, moving, set, props, figS: +figS.toFixed(2), light: names.some((n) => ["Spot", "Glow", "Lamp", "Lantern"].includes(n)), air: names.includes("Air"), ...(input.svg ? { svg: html } : {}) };
   });
   const cues = (input.code.match(/\bcue(End)?\s*\(/g) || []).length;
+  // input.samples: a frame every half second (SVG), for the film eye (render/filmeye.mjs) to measure how often the picture really changes
+  const samples = input.samples ? Array.from({ length: Math.ceil(TOTAL / 15) }, (_, k) => ({ f: k * 15, svg: draw(k * 15) })) : null;
   const lens = per.map((p) => p.len);
   return { quality: {
+    ...(samples ? { samples, starts } : {}),
     shots: per.length, lines: (input.lines || []).length, seconds: +(TOTAL / FPS).toFixed(1),
     longest_shot: lens.length ? Math.max(...lens) : 0, avg_shot: lens.length ? +(lens.reduce((a, b) => a + b, 0) / lens.length).toFixed(1) : 0,
     min_shapes: per.length ? Math.min(...per.map((p) => p.shapes)) : 0, avg_shapes: per.length ? Math.round(per.reduce((a, p) => a + p.shapes, 0) / per.length) : 0,

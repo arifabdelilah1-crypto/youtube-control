@@ -251,7 +251,7 @@ export function runCheck(ROOT, code, lines, aspect, step = 0, extra = {}) {
   const perm = major >= 22 ? "--permission" : "--experimental-permission";
   const res = spawnSync(process.execPath, [perm, `--allow-fs-read=${path.join(ROOT, "node_modules")}`, `--allow-fs-read=${path.join(ROOT, "video/story")}`,
     `--allow-fs-read=${path.join(ROOT, "render/story_check.mjs")}`, `--allow-fs-read=${input}`, path.join(ROOT, "render/story_check.mjs"), input],
-  { env: {}, cwd: dir, encoding: "utf8", timeout: 300000, maxBuffer: extra.svg ? 256 << 20 : 4 << 20 });
+  { env: {}, cwd: dir, encoding: "utf8", timeout: 300000, maxBuffer: extra.svg || extra.samples ? 512 << 20 : 4 << 20 });
   fs.rmSync(dir, { recursive: true, force: true });
   try { return JSON.parse(res.stdout); } catch { return { ok: false, error: `The check didn't finish: ${(res.stderr || res.error?.message || "no output").slice(-500)}` }; }
 }
