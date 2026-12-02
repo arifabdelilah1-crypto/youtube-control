@@ -176,7 +176,7 @@ process.exit(0);
     for (let t = 0; t < tries; t++) {
       const message = t === 0 ? TASK : `${TASK}\n\nnode check.mjs still doesn't print OK:\n${last}\nFix film.jsx and run node check.mjs until it prints OK.`;
       const res = await run("opencode", ["run", "--format", "json", "--dir", dir, "--model", `deepseek/${model}`, ...(t ? ["--continue"] : []), message],
-        { cwd: dir, env: { ...process.env, DEEPSEEK_API_KEY: dsKey, OPENCODE_DISABLE_AUTOUPDATE: "1" } }, 20 * 60e3);
+        { cwd: dir, env: { ...process.env, DEEPSEEK_API_KEY: dsKey, OPENCODE_DISABLE_AUTOUPDATE: "1" } }, 25 * 60e3);
       const u = tokensOf(res.out);
       usage.input_tokens += u.input_tokens; usage.output_tokens += u.output_tokens;
       if (res.code !== 0) log(`opencode exited ${res.code}: ${res.err.slice(-400)}`);
