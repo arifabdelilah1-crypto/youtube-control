@@ -13,7 +13,7 @@ import { claude, clean, dsJson, hashtagsOf, jsonOf } from "./illustrated.mjs";
 const URL_ = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
-const LANG_NAMES = { en: "English", fr: "French", ar: "Arabic", es: "Spanish", de: "German" };
+const LANG_NAMES = { en: "English", fr: "French", ar: "Modern Standard Arabic (فصحى, never Darija or another dialect)", es: "Spanish", de: "German" };
 const PRICES = { "claude-sonnet-5-5": [2, 10], "deepseek-flash": [0.15, 0.6] };
 // how the narrator says it, per language
 const WORDS = {

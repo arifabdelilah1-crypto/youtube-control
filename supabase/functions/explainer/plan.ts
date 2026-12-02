@@ -21,7 +21,7 @@ export const LENGTHS: Record<string, { duration: string; words: string; scenes: 
   long8: { duration: "about 8 minutes", words: "1150 to 1250", scenes: "66 to 76", chapters: 4, chapterWords: "290 to 310", chapterScenes: "16 to 19" },
   long10: { duration: "about 10 minutes", words: "1450 to 1550", scenes: "84 to 95", chapters: 5, chapterWords: "290 to 310", chapterScenes: "16 to 19" },
 };
-export const LANGS: Record<string, string> = { en: "English", fr: "French", ar: "Arabic", es: "Spanish", de: "German" };
+export const LANGS: Record<string, string> = { en: "English", fr: "French", ar: "Modern Standard Arabic (فصحى, never Darija or another dialect)", es: "Spanish", de: "German" };
 export const MUSIC = ["calm", "dark", "epic", "sad", "happy", "funny", "love", "horror", "none"] as const;
 // The Animation page's styles (video/Explainer.jsx). The plan is the same; the words are tuned to how they're shown.
 export const LOOKS: Record<string, string> = {

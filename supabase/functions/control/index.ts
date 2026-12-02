@@ -22,7 +22,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 const UUID = /^[0-9a-f-]{36}$/;
 const clean = (s: unknown, n: number) => String(s ?? "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 const db = createClient(URL_, SERVICE);
-const LANGS: Record<string, string> = { en: "English", fr: "French", ar: "Arabic", es: "Spanish", de: "German" };
+const LANGS: Record<string, string> = { en: "English", fr: "French", ar: "Modern Standard Arabic (فصحى, never Darija or another dialect)", es: "Spanish", de: "German" };
 const STORY_LOOKS = new Set(["noir", "paper", "pop", "atlas", "islamic"]);
 const MIX_LOOKS = new Set(["glow", "clean", "whiteboard", "sunset", "notes", "minimal", "comic", "neon", "vintage", "stick", "stickcolor"]);
 

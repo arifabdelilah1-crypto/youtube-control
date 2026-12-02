@@ -17,7 +17,7 @@ const URL_ = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const LANG_NAMES = { en: "English", fr: "French", ar: "Arabic", es: "Spanish", de: "German" };
+const LANG_NAMES = { en: "English", fr: "French", ar: "Modern Standard Arabic (فصحى, never Darija or another dialect)", es: "Spanish", de: "German" };
 // minutes: [total words, chapters]. Our French narrator (rate 1.1) reads about 185 words a minute: the first video (1,755 words) lasted 9:19.
 export const ILLUSTRATED_LENGTHS = { doc10: [1850, 5], doc14: [2600, 6], doc20: [3700, 8], doc25: [4600, 10] };
 const HOOK_LINES = 12;

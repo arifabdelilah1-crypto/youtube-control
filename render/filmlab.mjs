@@ -13,7 +13,7 @@ import { THEMES } from "../video/story/kit.js";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "filmlab");
 const log = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
-const LANG_NAMES = { en: "English", fr: "French", ar: "Arabic", es: "Spanish", de: "German", it: "Italian", pt: "Portuguese", nl: "Dutch" };
+const LANG_NAMES = { en: "English", fr: "French", ar: "Modern Standard Arabic (فصحى, never Darija or another dialect)", es: "Spanish", de: "German", it: "Italian", pt: "Portuguese", nl: "Dutch" };
 
 /** One PNG with the middle frame of each shot, 4 a row, each labelled with its time, length and shape count. */
 export async function contactSheet(perShot, W, H, look, file) {

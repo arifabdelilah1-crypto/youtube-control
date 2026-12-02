@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
 });
 
 // ---------- quiz questions for YouTube Studio → Quizzes ----------
-const QUIZ_LANGS: Record<string, string> = { fr: "French", en: "English", ar: "Arabic", es: "Spanish", de: "German" };
+const QUIZ_LANGS: Record<string, string> = { fr: "French", en: "English", ar: "Modern Standard Arabic (فصحى, never Darija or another dialect)", es: "Spanish", de: "German" };
 const SCENE_GAP = 0.12;  // video/layout.js: the breath between two voice lines
 const hms = (x: number) => { const h = Math.floor(x / 3600), m = Math.floor((x % 3600) / 60), sec = String(Math.floor(x % 60)).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`; };
 async function ytQuiz(ideaId: string, force: boolean) {

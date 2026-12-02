@@ -16,7 +16,7 @@ const PRICES = { "claude-opus-5-5": [4, 20], "claude-fable-5-2": [8, 40], "claud
 const LENGTHS = { short30: [70, 85, "6 to 8"], short45: [100, 120, "8 to 11"], short60: [140, 160, "10 to 13"] };
 // long YouTube videos (16:9), written in chapters: [chapters, words per chapter, lines per chapter]
 export const LONG = { long5: [5, "110 to 130", "10 to 13"], long8: [8, "115 to 135", "11 to 14"] };
-const LANG_NAMES = { en: "English", fr: "French", ar: "Arabic", es: "Spanish", de: "German", it: "Italian", pt: "Portuguese", nl: "Dutch" };
+const LANG_NAMES = { en: "English", fr: "French", ar: "Modern Standard Arabic (فصحى, never Darija or another dialect)", es: "Spanish", de: "German", it: "Italian", pt: "Portuguese", nl: "Dutch" };
 
 const KIT_DOC = `KIT (all already in scope, no imports):
 Maths and motion: clamp01(v), lerp(a,b,t), ramp(f,a,b) 0→1 between frames a and b, eio(t) ease in-out, eout(t), ein(t), eback(t) overshoot,
