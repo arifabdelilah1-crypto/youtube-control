@@ -28,6 +28,7 @@ STYLES = {
     "natural": "like a warm, gripping storyteller on a YouTube channel: natural rhythm, real emotion, short dramatic pauses at the commas and full stops, never robotic",
     "dark": "like a calm, low, suspenseful narrator of a mystery story: slow, tense, short pauses before the reveals",
     "deep": "like a deep, confident documentary narrator: steady, clear and serious",
+    "horror": "like a slow, chilling horror narrator: whispered tension, long pauses, dread in every line",
     "energetic": "like an energetic, excited YouTube Shorts narrator: fast, punchy, smiling",
 }
 _key: str | None = None

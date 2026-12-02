@@ -8,6 +8,8 @@ const genderOf = (voice) => (/-Female$|^supertonic-F/.test(voice) ? "female" : /
 export function chooseVoice({ language, picked, networkVoice, gender = "any" }) {
   const list = (VOICES[language] || VOICES.en).map(([v]) => v);
   if (picked && list.includes(picked)) return picked;
+  // a network with its own Gemini voice keeps it in every video (the channel's identity), whatever gender the subject suggests
+  if (isGeminiVoice(networkVoice) && list.includes(networkVoice)) return networkVoice;
   // Arabic: Gemini's voices replace the robotic Edge ones (a network still set to an Edge voice gets the Gemini voice of its gender)
   if (language === "ar" && !isGeminiVoice(networkVoice)) {
     const g = gender !== "any" ? gender : networkVoice ? genderOf(networkVoice) : "male";

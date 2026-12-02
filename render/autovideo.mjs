@@ -212,9 +212,12 @@ async function buildScenes(idea, channel, options, project) {
   const mix = ["mix", "illustrated", "quiz"].includes(options.video_style) && ai.mix?.scenes?.length;
   const brief = ai.brief || {};
   const language = options.language || ai.language || style.language || channel.language || "en";
-  const voiceStyle = options.voice_style || brief.voice_style || "natural";
+  // the network's own voice style (its identity) wins over the one the writer suggests for this subject
+  const voiceStyle = options.voice_style || style.voice_style || brief.voice_style || "natural";
   const voice = chooseVoice({ language, picked: options.voice, networkVoice: project?.voice || style.voice, gender: brief.voice_gender });
-  const rate = voiceStyle === "natural" ? Number(style.voice_rate) || 1.1 : PRESETS[voiceStyle].rate;
+  // Gemini voices read the style from their instruction (collectors/gemini_voice.py): only a small speed-up, no slowing presets
+  const rate = /^gemini-/.test(voice) ? Number(style.voice_rate) || (voiceStyle === "natural" ? 1.1 : 1.0)
+    : voiceStyle === "natural" || !PRESETS[voiceStyle] ? Number(style.voice_rate) || 1.1 : PRESETS[voiceStyle].rate;
   const base = JSON.parse(JSON.stringify(project?.settings || style.editor || {}));
   const settings = { ...base,
     hook: { enabled: true, ...(base.hook || {}), text: ai.hook_text || base.hook?.text || "" },

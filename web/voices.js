@@ -18,6 +18,10 @@ for (const lang of ["en", "fr", "es", "de"]) VOICES[lang].push(...SUPERTONIC_VOI
 export const GEMINI_VOICES = [["gemini-Orus-Male", "Orus (Gemini, male) · firm storyteller"], ["gemini-Charon-Male", "Charon (Gemini, male) · calm, informative"],
   ["gemini-Algenib-Male", "Algenib (Gemini, male) · deep, gravelly"], ["gemini-Iapetus-Male", "Iapetus (Gemini, male) · clear"],
   ["gemini-Puck-Male", "Puck (Gemini, male) · upbeat"], ["gemini-Kore-Female", "Kore (Gemini, female) · firm"],
-  ["gemini-Sulafat-Female", "Sulafat (Gemini, female) · warm"], ["gemini-Zephyr-Female", "Zephyr (Gemini, female) · bright"]];
+  ["gemini-Sulafat-Female", "Sulafat (Gemini, female) · warm"], ["gemini-Zephyr-Female", "Zephyr (Gemini, female) · bright"],
+  ["gemini-Fenrir-Male", "Fenrir (Gemini, male) · excitable"], ["gemini-Rasalgethi-Male", "Rasalgethi (Gemini, male) · informative"],
+  ["gemini-Alnilam-Male", "Alnilam (Gemini, male) · firm, serious"], ["gemini-Enceladus-Male", "Enceladus (Gemini, male) · breathy, mysterious"],
+  ["gemini-Umbriel-Male", "Umbriel (Gemini, male) · easy-going"], ["gemini-Aoede-Female", "Aoede (Gemini, female) · breezy"],
+  ["gemini-Leda-Female", "Leda (Gemini, female) · youthful"]];
 for (const lang of Object.keys(VOICES)) VOICES[lang].unshift(...GEMINI_VOICES);
 export const isGeminiVoice = (v) => /^gemini-/.test(v || "");
