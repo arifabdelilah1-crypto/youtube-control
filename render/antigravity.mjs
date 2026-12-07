@@ -5,6 +5,7 @@
 // interaction (previous_interaction_id + the same environment), up to `tries` rounds. Uses the Gemini key from Settings -> AI keys.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import zlib from "node:zlib";
 import os from "node:os";
 import path from "node:path";
 import { filmEye } from "./filmeye.mjs";
@@ -45,7 +46,9 @@ export function sandboxCheck(ROOT, aspect, look) {
     const check = b(path.join(ROOT, "render/story_check.mjs"), path.join(tmp, "a.mjs"));
     const issues = b(entry, path.join(tmp, "b.mjs"));
     const main = `import fs from "node:fs";
+import zlib from "node:zlib";
 import { spawnSync } from "node:child_process";
+if (!fs.existsSync("check.bundle.mjs")) fs.writeFileSync("check.bundle.mjs", zlib.gunzipSync(fs.readFileSync("check.bundle.mjs.gz")));
 import { qualityIssues } from "./quality.bundle.mjs";
 const code = fs.existsSync("film.jsx") ? fs.readFileSync("film.jsx", "utf8") : "";
 if (!code.trim()) { console.log("FAILED: film.jsx is empty: write the film first."); process.exit(1); }
@@ -57,7 +60,8 @@ const issues = qualityIssues(r.quality, ${JSON.stringify({ portrait: aspect !== 
 if (issues.length) { console.log("QUALITY: the film works but is not good enough yet. Fix all of these, then run node check.mjs again:\\n- " + issues.join("\\n- ")); process.exit(1); }
 console.log("OK: the film passed the check on " + r.frames + " frames (" + r.quality.shots + " shots).");
 `;
-    return { "check.mjs": main, "check.bundle.mjs": check, "quality.bundle.mjs": issues };
+    // inline files may be 1 MB each, 2 MB in all: the big check (React + our kit) goes gzipped (base64)
+    return { "check.mjs": main, "check.bundle.mjs.gz": { content: zlib.gzipSync(check, { level: 9 }).toString("base64"), encoding: "base64" }, "quality.bundle.mjs": issues };
   } finally { fs.rmSync(entry, { force: true }); fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
@@ -117,7 +121,8 @@ export async function antigravityFilm({ ROOT, rules, data, lines, aspect = "9:16
     ...Object.fromEntries(referenceFilms(ROOT, aspect).map((e) => [`examples/${e.name}`, e.code])),
     ...sandboxCheck(ROOT, aspect, look),
   };
-  const environment = { type: "remote", sources: Object.entries(files).map(([n, content]) => ({ type: "inline", target: `/workspace/film/${n}`, content })) };
+  const environment = { sources: Object.entries(files).map(([n, c]) => ({ type: "inline", target: `/workspace/film/${n}`, ...(typeof c === "string" ? { content: c } : c) })) };
+  log(`antigravity: ${Object.keys(files).length} files, ${Math.round(environment.sources.reduce((a, x) => a + x.content.length, 0) / 1024)} KB`);
   const usage = { input_tokens: 0, output_tokens: 0, cached_tokens: 0, total_tokens: 0, raw: [] };
   let prev = null, envId = null, last = "", best = null;
   for (let t = 0; t < tries; t++) {
