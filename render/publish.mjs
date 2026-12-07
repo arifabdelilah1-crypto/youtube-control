@@ -326,6 +326,25 @@ async function instagramUpload(row, job, pageId) {
   return { status: "published", public_url: info.permalink || null, platform_post_id: published.id };
 }
 
+/** Removes from Supabase Storage the videos YouTube already has (scheduled or published), when no other platform still waits for them. */
+async function sweepStorage() {
+  const rows = await rest("GET", "publish_queue", `?method=eq.youtube&status=in.(scheduled,published)&select=render_job_id&order=updated_at.desc&limit=200`);
+  const ids = [...new Set(rows.map((r) => r.render_job_id).filter(Boolean))];
+  let removed = 0;
+  for (let i = 0; i < ids.length && removed < 20; i += 50) {
+    const jobs = await rest("GET", "render_jobs", `?id=in.(${ids.slice(i, i + 50).join(",")})&output_path=not.is.null&output_path=not.like.vds:*&select=id,output_path`);
+    for (const j of jobs) {
+      const waiting = await rest("GET", "publish_queue", `?render_job_id=eq.${j.id}&status=in.(queued,uploading)&select=id`);
+      if (waiting.length) continue;
+      const del = await fetch(`${URL_}/storage/v1/object/renders/${j.output_path}`, { method: "DELETE", headers: H });
+      if (!del.ok && del.status !== 404) continue;
+      await rest("PATCH", "render_jobs", `?id=eq.${j.id}`, { output_path: null, error: "Removed from Storage once it was on YouTube." });
+      removed++;
+    }
+  }
+  if (removed) log(`Removed ${removed} more videos YouTube already has from Storage`);
+}
+
 async function main() {
   if (!URL_ || !KEY) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required");
   if (process.argv[2] === "--auto") {
@@ -366,6 +385,7 @@ async function main() {
         }
       } catch (e) { log(`Storage copy kept: ${e.message}`); }
     }
+    await sweepStorage().catch((e) => log(`Storage sweep skipped: ${e.message}`));
     log(`${result.status === "published" ? "Published" : result.status === "uploading" ? "Still processing at Blotato" : `Scheduled for ${row.slot_at}`}${result.youtube_video_id ? `: https://youtu.be/${result.youtube_video_id}` : ""}`);
   } catch (e) {
     await rest("PATCH", "publish_queue", `?id=eq.${queueId}`, { status: "failed", error: String(e?.message || e).slice(0, 2000) });
