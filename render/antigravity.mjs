@@ -121,7 +121,7 @@ export async function antigravityFilm({ ROOT, rules, data, lines, aspect = "9:16
     ...Object.fromEntries(referenceFilms(ROOT, aspect).map((e) => [`examples/${e.name}`, e.code])),
     ...sandboxCheck(ROOT, aspect, look),
   };
-  const environment = { sources: Object.entries(files).map(([n, c]) => ({ type: "inline", target: `/workspace/film/${n}`, ...(typeof c === "string" ? { content: c } : c) })) };
+  const environment = { type: "remote", sources: Object.entries(files).map(([n, c]) => ({ type: "inline", target: `/workspace/film/${n}`, ...(typeof c === "string" ? { content: c } : c) })) };
   log(`antigravity: ${Object.keys(files).length} files, ${Math.round(environment.sources.reduce((a, x) => a + x.content.length, 0) / 1024)} KB`);
   const usage = { input_tokens: 0, output_tokens: 0, cached_tokens: 0, total_tokens: 0, raw: [] };
   let prev = null, envId = null, last = "", best = null;
