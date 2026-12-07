@@ -352,6 +352,20 @@ async function main() {
     const { warning, ...saved } = result;
     await rest("PATCH", "publish_queue", `?id=eq.${queueId}`, { ...saved, error: warning || null });
     if (row.idea_id) await rest("PATCH", "ideas", `?id=eq.${row.idea_id}`, { stage: result.status === "published" ? "published" : "scheduled" });
+    // once YouTube has the video, its copy in Supabase Storage goes (the free Storage is small); kept while another
+    // platform of the same video still has to fetch it, and never touched on the VDS
+    if (row.method === "youtube" && ["scheduled", "published"].includes(result.status) && job?.output_path && !isVds(job.output_path)) {
+      try {
+        const others = await rest("GET", "publish_queue", `?render_job_id=eq.${row.render_job_id}&id=neq.${queueId}&status=in.(queued,uploading)&select=id`);
+        if (!others.length) {
+          const del = await fetch(`${URL_}/storage/v1/object/renders/${job.output_path}`, { method: "DELETE", headers: H });
+          if (del.ok || del.status === 404) {
+            await rest("PATCH", "render_jobs", `?id=eq.${job.id}`, { output_path: null, error: `Removed from Storage once it was on YouTube (${result.youtube_video_id || "uploaded"}).` });
+            log(`Removed ${job.output_path} from Storage`);
+          } else log(`Storage copy kept: ${del.status}`);
+        }
+      } catch (e) { log(`Storage copy kept: ${e.message}`); }
+    }
     log(`${result.status === "published" ? "Published" : result.status === "uploading" ? "Still processing at Blotato" : `Scheduled for ${row.slot_at}`}${result.youtube_video_id ? `: https://youtu.be/${result.youtube_video_id}` : ""}`);
   } catch (e) {
     await rest("PATCH", "publish_queue", `?id=eq.${queueId}`, { status: "failed", error: String(e?.message || e).slice(0, 2000) });

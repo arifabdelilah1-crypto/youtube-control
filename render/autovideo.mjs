@@ -514,9 +514,17 @@ async function contactSheet(file, seconds) {
 async function finalChecks(job, project) {
   const drawn = ["explainer", "story"].includes(project.settings?.style);
   const mix = project.settings?.style === "mix" ? project.settings.mix?.scenes || [] : null;
-  if (!isVds(job.output_path) || !mediaReady()) return [{ name: "File", ok: false, detail: "The video isn't on the VDS, so it couldn't be measured." }];
+  if (!job.output_path) return [{ name: "File", ok: false, detail: "The video has no stored file, so it couldn't be measured." }];
   const file = path.join(os.tmpdir(), `${job.id}.mp4`);
-  await downloadFromVds(vdsPath(job.output_path), file);
+  if (isVds(job.output_path)) {
+    if (!mediaReady()) return [{ name: "File", ok: false, detail: "The VDS isn't set up here, so the video couldn't be measured." }];
+    await downloadFromVds(vdsPath(job.output_path), file);
+  } else {
+    // the VDS was down and the video went to Supabase Storage: measure that copy
+    const r = await fetch(`${URL_}/storage/v1/object/renders/${job.output_path}`, { headers: H });
+    if (!r.ok) return [{ name: "File", ok: false, detail: `The video couldn't be downloaded from Storage (${r.status}).` }];
+    fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
+  }
   const probe = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,width,height:format=duration", "-of", "json", file], { encoding: "utf8" }));
   const video = probe.streams.find((s) => s.codec_type === "video") || {};
   const hasAudio = probe.streams.some((s) => s.codec_type === "audio");
