@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runCheck, shortFilmRules } from "./story.mjs";
 import { opencodeFilm } from "./opencode.mjs";
+import { antigravityFilm } from "./antigravity.mjs";
 import { THEMES } from "../video/story/kit.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -58,6 +59,13 @@ async function main() {
     const k = await (await fetch(`${url}/functions/v1/story`, { method: "POST", headers: { "Content-Type": "application/json", "x-cron-secret": secret }, body: JSON.stringify({ action: "key" }) })).json();
     if (k.ds_key) process.env.DEEPSEEK_API_KEY = k.ds_key; else log(`no DeepSeek key: ${JSON.stringify(k).slice(0, 200)}`);
   }
+  // the Gemini key (Settings -> AI keys), for the Antigravity agent
+  let geminiKey = null;
+  if ((Number(lab.antigravity) || 0) > 0) {
+    const H = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+    geminiKey = await (await fetch(`${url}/rest/v1/rpc/ai_key_for`, { method: "POST", headers: H, body: JSON.stringify({ p_provider: "gemini" }) })).json();
+    if (!geminiKey) log("no Gemini key in Settings -> AI keys");
+  }
   fs.mkdirSync(OUT, { recursive: true });
   // writing test for the long documentaries: the outline (frame, hook, calls to action) and two chapters, no pictures
   if (lab.write) {
@@ -76,7 +84,7 @@ async function main() {
     log(`wrote the ${language} test`);
   }
   const summary = [];
-  let ocLeft = Number(lab.opencode) || 0;
+  let ocLeft = Number(lab.opencode) || 0, agLeft = Number(lab.antigravity) || 0;
   for (const idea of ideas) {
     const st = idea.ai?.story; if (!st?.code || !Array.isArray(st.lines)) continue;
     const aspect = idea.ai.aspect === "16:9" ? "16:9" : "9:16", look = st.look || "noir";
@@ -95,6 +103,17 @@ async function main() {
         row.opencode = { ...(await measure("opencode", oc.film, st.lines, aspect, look, dir)), usage: oc.usage, minutes: +((Date.now() - t0) / 60000).toFixed(1), log: oc.log };
       } catch (e) { row.opencode = { ok: false, error: String(e.message).slice(0, 500) }; }
       log(`OpenCode: ${JSON.stringify({ ...row.opencode, per_shot: undefined, log: undefined })}`);
+    }
+    if (agLeft > 0 && geminiKey) {
+      agLeft--;
+      const lang = idea.ai.language || "en";
+      const data = { subject: idea.video_title, language: LANG_NAMES[lang] || lang, canvas: { aspect, W: aspect === "16:9" ? 1920 : 1080, H: aspect === "16:9" ? 1080 : 1920 }, look };
+      const t0 = Date.now();
+      try {
+        const ag = await antigravityFilm({ ROOT, rules: shortFilmRules(ROOT, { look }, aspect), data, lines: st.lines, aspect, geminiKey, log });
+        row.antigravity = { ...(await measure("antigravity", ag.film, st.lines, aspect, look, dir)), issues: ag.issues, usage: ag.usage, minutes: +((Date.now() - t0) / 60000).toFixed(1) };
+      } catch (e) { row.antigravity = { ok: false, error: String(e.message).slice(0, 800), minutes: +((Date.now() - t0) / 60000).toFixed(1) }; }
+      log(`Antigravity: ${JSON.stringify({ ...row.antigravity, per_shot: undefined })}`);
     }
     summary.push(row);
   }

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       lab:
-        description: 'JSON: {"claude": 6, "opencode": 2, "ids": [], "model": "deepseek-v4-pro"}'
+        description: 'JSON: {"claude": 6, "opencode": 2, "antigravity": 1, "ids": [], "model": "deepseek-v4-pro"}'
         required: false
         default: "{}"
 permissions:
