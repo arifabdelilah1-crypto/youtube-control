@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
         film_model: MODELS.has(o.film_model) ? o.film_model : null, mascot: MASCOTS.has(o.mascot) ? o.mascot : null,
         voice: o.voice ? clean(o.voice, 60) : null, voice_style: ["natural", "dark", "deep"].includes(o.voice_style) ? o.voice_style : null,
         music: o.music === true, sounds: false, keep_script: !!o.keep_script && !!idea.script?.trim(), publish: o.publish === "next" ? "next" : "ask",
-        video_style: "story", ai_model: MODELS.has(o.ai_model) ? o.ai_model : "claude-opus-5-5", look: LOOKS.has(o.look) ? o.look : "noir", ...(["claude", "deepseek", "opencode"].includes(o.writer) ? { writer: o.writer } : {}),
+        video_style: "story", ai_model: MODELS.has(o.ai_model) ? o.ai_model : "claude-opus-5-5", look: LOOKS.has(o.look) ? o.look : "noir", ...(["claude", "deepseek", "opencode", "antigravity"].includes(o.writer) ? { writer: o.writer } : {}),
       };
       await db.from("ideas").update({ channel_id: channelId }).eq("id", id);
       const { data: run, error } = await db.from("video_runs").insert({ idea_id: id, channel_id: channelId, options, owner_id: user?.id ?? null }).select().single();

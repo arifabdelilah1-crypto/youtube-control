@@ -1441,7 +1441,7 @@ VIEWS.animation = async () => {
   f.aspect.addEventListener("change", () => { fillLengths(f.aspect.value === "16:9" ? "long3" : "short45"); showFormat(); showCost(); });
   f.model = h("select", { id: "a-model", class: "field" }, Object.entries(EXPLAINER_MODELS).map(([v, m]) => h("option", { value: v, selected: animUi.model === v, text: m.label })));
   // Story films: who codes the film. OpenCode (open-source coding agent) + DeepSeek writes, checks and fixes its own film, without Claude
-  f.writer = h("select", { id: "a-writer", class: "field" }, [["opencode", "OpenCode + DeepSeek (default)"], ["claude", "Claude"]]
+  f.writer = h("select", { id: "a-writer", class: "field" }, [["opencode", "OpenCode + DeepSeek (default)"], ["antigravity", "Antigravity (Gemini)"], ["claude", "Claude"]]
     .map(([v, t]) => h("option", { value: v, selected: (animUi.writer || "opencode") === v, text: t })));
   f.writer.addEventListener("change", () => { animUi.writer = f.writer.value; });
   f.voice = h("select", { id: "a-voice", class: "field" });

@@ -8,10 +8,11 @@ import os from "node:os";
 import path from "node:path";
 import { EMOJI_NAMES } from "../video/emoji-names.js";
 import { OPENCODE_MODEL, opencodeFilm } from "./opencode.mjs";
+import { antigravityFilm } from "./antigravity.mjs";
 // the writers know today's date (else they write about 2022 as if it were now)
 const dateNote = () => `Today is ${new Date().toISOString().slice(0, 10)}. Write as of today: earlier years are the past (never present them as current or upcoming), say "this year" only for ${new Date().getUTCFullYear()}, and never invent events after today.`;
 
-const PRICES = { "claude-opus-5-5": [4, 20], "claude-fable-5-2": [8, 40], "claude-sonnet-5-5": [2, 10], "deepseek-flash": [0.15, 0.6], "deepseek-v4-pro": [0.5, 2] };
+const PRICES = { "claude-opus-5-5": [4, 20], "claude-fable-5-2": [8, 40], "claude-sonnet-5-5": [2, 10], "deepseek-flash": [0.15, 0.6], "deepseek-v4-pro": [0.5, 2], "gemini-3.6-flash": [0.75, 3.75] };
 // words of narration for each length (second-person stories are told fast: ~2.6 words a second)
 const LENGTHS = { short30: [70, 85, "6 to 8"], short45: [100, 120, "8 to 11"], short60: [140, 160, "10 to 13"] };
 // long YouTube videos (16:9), written in chapters: [chapters, words per chapter, lines per chapter]
@@ -197,8 +198,26 @@ const jsonOf = (text) => { const a = text.indexOf("{"), b = text.lastIndexOf("}"
 // "opencode": DeepSeek writes the narration and OpenCode (+ DeepSeek) codes the film, checking and fixing it itself: no Claude at all
 // default: STORY_WRITER when set, else OpenCode + DeepSeek; OpenCode is tuned to
 // Claude's quality in the film lab (render/filmlab.mjs): the default since 2026-12-01
-const writerOf = (options) => (["claude", "deepseek", "opencode"].includes(options.writer) ? options.writer
-  : ["claude", "deepseek", "opencode"].includes(process.env.STORY_WRITER) ? process.env.STORY_WRITER : "opencode");
+const WRITERS = ["claude", "deepseek", "opencode", "antigravity"];
+const writerOf = (options) => (WRITERS.includes(options.writer) ? options.writer
+  : WRITERS.includes(process.env.STORY_WRITER) ? process.env.STORY_WRITER : "opencode");
+
+/**
+ * The film for these lines by the agent writer: Antigravity (Gemini API, the Gemini key from Settings -> AI keys) when chosen, else or
+ * when it fails OpenCode + DeepSeek. Returns opencodeFilm's shape plus {by, model, usage as billed}.
+ */
+async function agentFilm(options, rest, args) {
+  if (writerOf(options) === "antigravity") {
+    try {
+      const geminiKey = await rest("POST", "rpc/ai_key_for", "", { p_provider: "gemini" });
+      if (!geminiKey) throw new Error("no Gemini key in Settings -> AI keys");
+      const ag = await antigravityFilm({ ...args, geminiKey, tries: Math.max(2, args.tries || 3) });
+      return { ...ag, usage: ag.billed, by: "antigravity", model: "gemini-3.6-flash" };
+    } catch (e) { args.log(`Antigravity failed (${String(e.message).slice(0, 300)}): OpenCode draws it`); }
+  }
+  const oc = await opencodeFilm(args);
+  return { ...oc, by: "opencode", model: "deepseek-v4-pro" };
+}
 const filmRules = (system) => system.replace(/\n*ANSWER FORMAT, exactly:[\s\S]*$/, "");
 
 /** One streamed Claude call (no time limit in the job). Returns {text, usage}. */
@@ -269,12 +288,14 @@ export function shortFilmRules(ROOT, options, aspect, campaignRules = "") {
  * Returns a one-line summary for the step.
  */
 export async function writeStoryFilm(idea, channel, options, ctx) {
+  // the channel's own film writer (video_style.writer, e.g. "antigravity" for the history channels) unless the order names one
+  if (!options.writer && WRITERS.includes(channel?.video_style?.writer)) options = { ...options, writer: channel.video_style.writer };
   if (LONG[options.length]) return writeLongStory(idea, channel, options, ctx);
   const { ROOT, rest, call, log, note, warn } = ctx;
   const model = PRICES[options.ai_model] ? options.ai_model : "claude-opus-5-5";
   const keys = process.env.ANTHROPIC_API_KEY ? { key: process.env.ANTHROPIC_API_KEY, ds_key: process.env.DEEPSEEK_API_KEY } : await call("story", { action: "key" });
   const key = keys.key, dsKey = keys.ds_key || process.env.DEEPSEEK_API_KEY || null;
-  const byOC = writerOf(options) === "opencode";
+  const byOC = ["opencode", "antigravity"].includes(writerOf(options));
   if (byOC && !dsKey) throw new Error("OpenCode needs DeepSeek: add DEEPSEEK_API_KEY in Supabase Edge Function secrets.");
   if (!byOC && !key) throw new Error("Claude isn't set up: add ANTHROPIC_API_KEY in Supabase Edge Function secrets.");
   const aspect = options.aspect === "16:9" ? "16:9" : "9:16";
@@ -324,11 +345,11 @@ export async function writeStoryFilm(idea, channel, options, ctx) {
     await note("The story editor is tightening the narration");
     meta = await polishNarration({ dsKey, meta, user, islamic, log, track });
     meta.lines = meta.lines.map((l) => String(l).replace(/[#[\]{}<>]/g, "").replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 20);
-    await note("OpenCode is coding the film (DeepSeek)");
-    const oc = await opencodeFilm({ ROOT, rules: filmRules(system), data: JSON.parse(user.slice(0, user.lastIndexOf("}") + 1)), lines: meta.lines, aspect, dsKey, log, gateOpts: { atlas: maps } });
-    await track(oc.usage, "story_film", "deepseek-v4-pro");
+    await note(writerOf(options) === "antigravity" ? "Antigravity is coding the film (Gemini)" : "OpenCode is coding the film (DeepSeek)");
+    const oc = await agentFilm(options, rest, { ROOT, rules: filmRules(system), data: JSON.parse(user.slice(0, user.lastIndexOf("}") + 1)), lines: meta.lines, aspect, dsKey, log, gateOpts: { atlas: maps } });
+    await track(oc.usage, "story_film", oc.model);
     ({ film, check } = oc);
-    ocInfo = { quality: oc.quality || null, quality_issues: oc.issues || [] };
+    ocInfo = { quality: oc.quality || null, quality_issues: oc.issues || [], film_by: oc.by };
   } else if (writerOf(options) === "deepseek" && dsKey) {
     // 1. DeepSeek writes the narration (and the title, description, tags); 2. Claude only draws the film for those exact lines
     await note("DeepSeek is writing the narration");
@@ -375,11 +396,11 @@ export async function writeStoryFilm(idea, channel, options, ctx) {
     ai: { ...(idea.ai || {}), style: "story", language, aspect, length, hook_text: String(meta.hook_text || "").slice(0, 40), music_mood: "none",
       brief: { subject: title, kind: "story", feeling: "", voice_style: vs, voice_gender: ["male", "female"].includes(meta.voice_gender) ? meta.voice_gender : "any",
         music_mood: "none", music_words: [], thumbnail_style: "dark" },
-      story: { code: film, look: options.look || "noir", model: byOC ? `opencode/${OPENCODE_MODEL}` : model, writer: writerOf(options), lines, cost_usd: Math.round(cost * 10000) / 10000, tokens: [tokensIn, tokensOut], checked_frames: check.frames, ...(ocInfo || {}) },
+      story: { code: film, look: options.look || "noir", model: byOC ? (ocInfo?.film_by === "antigravity" ? "antigravity/gemini-3.6-flash" : `opencode/${OPENCODE_MODEL}`) : model, writer: writerOf(options), lines, cost_usd: Math.round(cost * 10000) / 10000, tokens: [tokensIn, tokensOut], checked_frames: check.frames, ...(ocInfo || {}) },
       ...(campaign ? { campaign: { ...idea.ai.campaign, rule_check: (Array.isArray(meta.rule_check) ? meta.rule_check : []).slice(0, 30)
         .map((r) => ({ rule: String(r?.rule || "").slice(0, 200), ok: r?.ok !== false, note: String(r?.note || "").slice(0, 240) })) } } : {}) },
   });
-  return `${lines.length} lines, film checked on ${check.frames} frames · ${byOC ? `OpenCode + DeepSeek (${OPENCODE_MODEL})` : model.replace("claude-", "Claude ").replace(/-(\d)-(\d)/, " $1.$2")} · $${cost.toFixed(2)}`;
+  return `${lines.length} lines, film checked on ${check.frames} frames · ${byOC ? (ocInfo?.film_by === "antigravity" ? "Antigravity (Gemini 3.6 Flash)" : `OpenCode + DeepSeek (${OPENCODE_MODEL})`) : model.replace("claude-", "Claude ").replace(/-(\d)-(\d)/, " $1.$2")} · $${cost.toFixed(2)}`;
 }
 
 // ---------- long videos: the story by one model, each chapter's film by another, in parallel ----------
@@ -445,7 +466,7 @@ async function writeLongStory(idea, channel, options, ctx) {
   const filmModel = PRICES[options.film_model] ? options.film_model : "claude-sonnet-5-5";
   const keys = process.env.ANTHROPIC_API_KEY ? { key: process.env.ANTHROPIC_API_KEY, ds_key: process.env.DEEPSEEK_API_KEY } : await call("story", { action: "key" });
   const key = keys.key, dsKey = keys.ds_key || process.env.DEEPSEEK_API_KEY || null;
-  const byOC = writerOf(options) === "opencode" && !!dsKey;
+  const byOC = ["opencode", "antigravity"].includes(writerOf(options)) && !!dsKey;
   if (!byOC && !key) throw new Error("Claude isn't set up: add ANTHROPIC_API_KEY in Supabase Edge Function secrets.");
   const [nCh, words, lineRange] = LONG[options.length];
   const language = options.language || channel.video_style?.language || channel.language || "en";
@@ -465,7 +486,7 @@ async function writeLongStory(idea, channel, options, ctx) {
   const saveDraft = (d) => rest("PATCH", "ideas", `?id=eq.${idea.id}`, { ai: { ...(idea.ai || {}), story_draft: { key: draftKey, ...d } } }).catch((e) => log(`draft: ${e.message}`));
 
   // 1. the episode: chapters and their lines (the story model, or DeepSeek for talking maps)
-  const byDS = (writerOf(options) === "deepseek" || writerOf(options) === "opencode") && !!dsKey;
+  const byDS = ["deepseek", "opencode", "antigravity"].includes(writerOf(options)) && !!dsKey;
   let meta;
   if (draft?.meta?.chapters?.length) { meta = draft.meta; await note("Keeping the episode already written"); }
   else {
@@ -526,15 +547,15 @@ async function writeLongStory(idea, channel, options, ctx) {
       // OpenCode codes the chapter and runs its check itself; if it fails, Claude draws this one chapter (when its key is set) so one
       // stuck chapter doesn't lose the whole episode (the finished chapters are kept in the draft either way)
       try {
-        const oc = await opencodeFilm({ ROOT, rules: filmRules(filmSystem), data: JSON.parse(user.slice(0, user.lastIndexOf("}") + 1)), lines: c.lines, aspect: "16:9", step: 12, dsKey, log,
+        const oc = await agentFilm(options, rest, { ROOT, rules: filmRules(filmSystem), data: JSON.parse(user.slice(0, user.lastIndexOf("}") + 1)), lines: c.lines, aspect: "16:9", step: 12, dsKey, log,
           tries: 2, gateOpts: { long: true, atlas: maps } });
-        await track(oc.usage, "story_chapter", "deepseek-v4-pro");
+        await track(oc.usage, "story_chapter", oc.model);
         films_[i] = oc.film;
         await saveDraft({ meta, films: films_ });
         return oc.film;
       } catch (e) {
         if (!key) throw e;
-        log(`chapter ${i + 1}: OpenCode failed (${String(e.message).slice(0, 200)}), Claude draws it`);
+        log(`chapter ${i + 1}: the agent writer failed (${String(e.message).slice(0, 200)}), Claude draws it`);
       }
     }
     let film = null;

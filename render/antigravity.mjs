@@ -32,7 +32,7 @@ Never edit check.mjs, task.json, lines.json, DIRECTING.md or examples/.
 When the check prints OK, your final answer is ONLY the complete content of film.jsx between the lines <<<FILM and FILM>>>.`;
 
 /** check.mjs for the sandbox: our check and quality bar bundled into files that need only Node (no React install, no repo). */
-export function sandboxCheck(ROOT, aspect, look) {
+export function sandboxCheck(ROOT, aspect, look, step = 0, gateOpts = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ag-bundle-"));
   const entry = path.join(ROOT, "render", `.ag-entry-${process.pid}.mjs`);
   fs.writeFileSync(entry, `export { qualityIssues } from "./opencode.mjs";\n`);
@@ -52,11 +52,11 @@ if (!fs.existsSync("check.bundle.mjs")) fs.writeFileSync("check.bundle.mjs", zli
 import { qualityIssues } from "./quality.bundle.mjs";
 const code = fs.existsSync("film.jsx") ? fs.readFileSync("film.jsx", "utf8") : "";
 if (!code.trim()) { console.log("FAILED: film.jsx is empty: write the film first."); process.exit(1); }
-fs.writeFileSync("/tmp/in.json", JSON.stringify({ code, lines: JSON.parse(fs.readFileSync("lines.json", "utf8")), aspect: ${JSON.stringify(aspect)}, step: 0, stats: true, look: ${JSON.stringify(look)} }));
+fs.writeFileSync("/tmp/in.json", JSON.stringify({ code, lines: JSON.parse(fs.readFileSync("lines.json", "utf8")), aspect: ${JSON.stringify(aspect)}, step: ${Number(step) || 0}, stats: true, look: ${JSON.stringify(look)} }));
 const res = spawnSync(process.execPath, ["check.bundle.mjs", "/tmp/in.json"], { encoding: "utf8", maxBuffer: 256 << 20 });
 let r; try { r = JSON.parse(res.stdout); } catch { console.log("FAILED: the check didn't finish: " + (res.stderr || "").slice(-500)); process.exit(1); }
 if (!r.ok) { console.log("FAILED: " + r.error); process.exit(1); }
-const issues = qualityIssues(r.quality, ${JSON.stringify({ portrait: aspect !== "16:9" })});
+const issues = qualityIssues(r.quality, ${JSON.stringify({ portrait: aspect !== "16:9", ...gateOpts })});
 if (issues.length) { console.log("QUALITY: the film works but is not good enough yet. Fix all of these, then run node check.mjs again:\\n- " + issues.join("\\n- ")); process.exit(1); }
 console.log("OK: the film passed the check on " + r.frames + " frames (" + r.quality.shots + " shots).");
 `;
@@ -108,8 +108,13 @@ function addUsage(acc, u = {}) {
   acc.raw.push(u);
 }
 
+/** Usage as billed, for our cost tracking: cached input costs about a tenth of fresh input. */
+export function billed(u) {
+  return { input_tokens: Math.max(0, u.input_tokens - u.cached_tokens) + Math.round(u.cached_tokens * 0.1), output_tokens: u.output_tokens };
+}
+
 /** One film by the Antigravity agent. Same inputs as opencodeFilm (rules, data, lines, aspect) plus the Gemini key. */
-export async function antigravityFilm({ ROOT, rules, data, lines, aspect = "9:16", geminiKey, log = () => {}, tries = 3, maxTokens = 3000000 }) {
+export async function antigravityFilm({ ROOT, rules, data, lines, aspect = "9:16", step = 0, geminiKey, log = () => {}, tries = 3, maxTokens = 3000000, gateOpts = {} }) {
   if (!geminiKey) throw new Error("Antigravity needs the Gemini key (Settings -> AI keys -> Gemini).");
   const { runCheck } = await import("./story.mjs");
   const look = data.look || "noir";
@@ -119,7 +124,7 @@ export async function antigravityFilm({ ROOT, rules, data, lines, aspect = "9:16
     "task.json": JSON.stringify({ ...data, narration_lines: lines }, null, 2),
     "lines.json": JSON.stringify(lines),
     ...Object.fromEntries(referenceFilms(ROOT, aspect).map((e) => [`examples/${e.name}`, e.code])),
-    ...sandboxCheck(ROOT, aspect, look),
+    ...sandboxCheck(ROOT, aspect, look, step, gateOpts),
   };
   const environment = { type: "remote", sources: Object.entries(files).map(([n, c]) => ({ type: "inline", target: `/workspace/film/${n}`, ...(typeof c === "string" ? { content: c } : c) })) };
   log(`antigravity: ${Object.keys(files).length} files, ${Math.round(environment.sources.reduce((a, x) => a + x.content.length, 0) / 1024)} KB`);
@@ -134,11 +139,12 @@ export async function antigravityFilm({ ROOT, rules, data, lines, aspect = "9:16
     prev = it.id; envId = it.environment_id || it.environment?.id || envId;
     const text = textOf(it), film = filmOf(text);
     if (!film) { last = `Your answer had no film between <<<FILM and FILM>>> (status ${it.status}).`; log(`antigravity: no film in the answer (${t + 1}): ${text.slice(0, 300)}`); continue; }
-    const check = runCheck(ROOT, film, lines, aspect, 0, { stats: true, samples: true, look });
+    const check = runCheck(ROOT, film, lines, aspect, step, { stats: true, samples: true, look });
     if (!check.ok) { last = `FAILED: ${check.error}`; log(`antigravity film failed the check (${t + 1}): ${String(check.error).slice(0, 200)}`); continue; }
     check.quality.eye = await filmEye(check.quality, aspect, look); delete check.quality.samples;
-    const issues = qualityIssues(check.quality, { portrait: aspect !== "16:9" });
-    const done = { film, issues, usage, interaction: it.id };
+    const issues = qualityIssues(check.quality, { portrait: aspect !== "16:9", ...gateOpts });
+    const { quality, ...basic } = check;
+    const done = { film, check: basic, quality: { ...quality, per_shot: undefined }, issues, usage, billed: billed(usage), interaction: it.id };
     if (!issues.length) return done;
     if (!best || issues.length < best.issues.length) best = done;
     last = `QUALITY:\n- ${issues.join("\n- ")}`;
