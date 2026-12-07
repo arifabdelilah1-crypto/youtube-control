@@ -442,6 +442,10 @@ The episode:
 - Right after the hook (line 3 to 5 of chapter 1): ONE short call to action tied to the story ("Subscribe... because what happens next
   changes everything.").
 - Every chapter has its own mini-goal, a problem, a twist and ends on a line that makes people stay for the next one.
+- Never a chronological summary: build each chapter as QUESTION -> PRESSURE -> CHOICE -> CONSEQUENCE (what people wanted, what pushed them,
+  what they decided, what it cost). Explain WHY things happened (causes, mechanisms), not lists of dates.
+- History and "what if" episodes: real people get a human side (small everyday frustrations, a dry joke now and then) so they are characters,
+  never cardboard; the facts stay true. A "what if" episode states clearly where real history ends and the imagined path begins.
 - In the middle chapter: ONE line asking the viewers a question to answer in the comments, tied to that moment of the story.
 - The very end: the payoff, a question for the comments and subscribe / the next episode, in two or three short lines.
 - Real-world facts only when they are well known and true (how a business works, typical costs as ranges, famous examples); never invented
