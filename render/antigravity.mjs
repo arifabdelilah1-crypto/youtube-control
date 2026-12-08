@@ -65,12 +65,22 @@ console.log("OK: the film passed the check on " + r.frames + " frames (" + r.qua
   } finally { fs.rmSync(entry, { force: true }); fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
+// Tier 1 allows 200k input tokens a minute for the agent: a 429 "Rate limit ... retry in Ns" waits and tries again (a spending-cap
+// 429 doesn't: it fails at once so the film goes to OpenCode)
 async function api(key, method, url, body) {
-  const r = await fetch(url, { method, headers: { "x-goog-api-key": key, "Api-Revision": "2026-05-20", "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-  const t = await r.text();
-  if (!r.ok) throw new Error(`Antigravity ${r.status}: ${t.slice(0, 600)}`);
-  return JSON.parse(t);
+  for (let attempt = 0; ; attempt++) {
+    const r = await fetch(url, { method, headers: { "x-goog-api-key": key, "Api-Revision": "2026-05-20", "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    const t = await r.text();
+    if (r.ok) return JSON.parse(t);
+    const wait = r.status === 429 && /rate limit/i.test(t) && !/spend|cap/i.test(t) ? Number(t.match(/retry in (\d+(?:\.\d+)?)s/i)?.[1] || 30) : 0;
+    if (!wait || attempt >= 12) throw new Error(`Antigravity ${r.status}: ${t.slice(0, 600)}`);
+    await new Promise((res) => setTimeout(res, (wait + 3 + Math.random() * 10) * 1000));
+  }
 }
+
+// one Antigravity film at a time per runner (the per-minute token limit is shared by the whole Gemini project)
+let lane = Promise.resolve();
+const oneAtATime = (fn) => { const run = lane.then(fn, fn); lane = run.catch(() => {}); return run; };
 
 /** Starts an interaction in the background and waits for it (up to `ms`). */
 async function interact(key, body, log, ms = 30 * 60e3) {
@@ -114,7 +124,9 @@ export function billed(u) {
 }
 
 /** One film by the Antigravity agent. Same inputs as opencodeFilm (rules, data, lines, aspect) plus the Gemini key. */
-export async function antigravityFilm({ ROOT, rules, data, lines, aspect = "9:16", step = 0, geminiKey, log = () => {}, tries = 3, maxTokens = 3000000, gateOpts = {} }) {
+export function antigravityFilm(args) { return oneAtATime(() => antigravityFilmNow(args)); }
+
+async function antigravityFilmNow({ ROOT, rules, data, lines, aspect = "9:16", step = 0, geminiKey, log = () => {}, tries = 3, maxTokens = 3000000, gateOpts = {} }) {
   if (!geminiKey) throw new Error("Antigravity needs the Gemini key (Settings -> AI keys -> Gemini).");
   const { runCheck } = await import("./story.mjs");
   const look = data.look || "noir";
