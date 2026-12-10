@@ -217,7 +217,7 @@ Deno.serve(async (req) => {
         video_style: illustrated ? "illustrated" : quiz ? "quiz" : o.video_style === "mix" ? "mix" : "explainer", ai_model: Object.hasOwn(MODELS, o.ai_model || "") ? o.ai_model : "claude-opus-5-5",
         look: Object.hasOwn(LOOKS, o.look || "") ? o.look : "glow",
         // Illustrated: share of painted scenes (0.3-0.85) and picture rhythm (normal | slow): the two cost levers
-        ...(quiz ? { questions: Math.max(3, Math.min(5, Math.round(Number(o.questions) || 3))), countdown: Math.max(2, Math.min(5, Math.round(Number(o.countdown) || 3))) } : {}),
+        ...(quiz ? { questions: Math.max(3, Math.min(5, Math.round(Number(o.questions) || 5))), countdown: Math.max(2, Math.min(5, Math.round(Number(o.countdown) || 3))) } : {}),
         ...(illustrated ? { paint_share: Math.min(0.85, Math.max(0.3, Number(o.paint_share) || 0.75)), rhythm: o.rhythm === "slow" ? "slow" : "normal" } : {}),
       };
       await db.from("ideas").update({ channel_id: channelId }).eq("id", id);

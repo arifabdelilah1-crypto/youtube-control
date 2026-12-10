@@ -48,7 +48,7 @@ Rules:
     {"type":"map","focus":["MA"],"highlight":["MA"]}  a real map (ISO codes from this list only: ${COUNTRIES.slice(0, 2500)}...). Only when it doesn't give the answer away.
     {"type":"icon","icon":"<name>"}  one of: ${ICON_LIST}
     {"type":"emoji","emoji":"<name>"}  an ANIMATED emoji, one of: ${EMOJI_NAMES.join(", ")}
-- intro_title: on screen, at most 40 characters, e.g. "3 questions que 90% des gens ratent". intro_line: what the narrator says first (one short sentence, the challenge).
+- intro_title: on screen, at most 40 characters, e.g. "3 questions que 90% des gens ratent". intro_line: what the narrator says first: AT MOST 8 WORDS, the challenge only ("5 questions. Can you get them all?"): the first question must be on screen within a few seconds.
 - outro_line: on screen, at most 30 characters ("Combien tu en as eu ?"). outro_cta: on screen, at most 34 characters ("Dis-le en commentaire 👇"). outro_say: what the narrator says at the end (one sentence).
 - title: the YouTube title, at most 70 characters, curious, in ${lang}. description: 2 sentences. tags: 10 search tags. hashtags: 8 hashtags about the subject.
 Write numbers as digits. Return only JSON:
@@ -87,7 +87,7 @@ export async function writeQuiz(idea, channel, options, ctx) {
   const language = options.language || channel.video_style?.language || channel.language || "fr";
   const lang = LANG_NAMES[language] || language;
   const W = WORDS[language] || WORDS.en;
-  const n = Math.max(3, Math.min(5, Number(options.questions) || 3));
+  const n = Math.max(3, Math.min(5, Number(options.questions) || 5));
   const hold = Math.max(2, Math.min(5, Number(options.countdown) || 3));
   const keys = await call("story", { action: "key" }).catch(() => ({}));
   const dsKey = keys.ds_key || process.env.DEEPSEEK_API_KEY;
@@ -155,7 +155,10 @@ export async function writeQuiz(idea, channel, options, ctx) {
   const mark = language === "ar" ? "؟" : language === "fr" ? " ?" : "?";
   const say = (q) => `${q.question} ${q.options.slice(0, -1).join(language === "ar" ? "، " : ", ")} ${W.or} ${q.options[q.options.length - 1]}${mark}`;
   const qLabel = (i) => (language === "ar" ? `${W.q} ${ORD_AR[i] || i + 1}` : `${W.q} ${i + 1}`);
-  const scenes = [{ narration: clean(quiz.intro_line, 200) || clean(quiz.intro_title, 80), kind: "quiz", footage: [], card: null,
+  // a fast start: the intro is one short line (at most ~10 words), so question 1 is on screen within a few seconds
+  const short = (t, max) => { const w = String(t || "").trim().split(/\s+/).filter(Boolean); return w.length && w.length <= max ? w.join(" ") : ""; };
+  const introSay = short(clean(quiz.intro_line, 200), 10) || short(clean(quiz.intro_title, 80), 10) || `${W.count(total)}${mark}`;
+  const scenes = [{ narration: introSay, kind: "quiz", footage: [], card: null,
     quiz: { phase: "intro", title: clean(quiz.intro_title, 50) || clean(quiz.title, 50), subtitle: "", count: total, count_label: W.count(total) } }];
   qs.forEach((q, i) => {
     const common = { n: i + 1, total, label: `${language === "ar" ? W.q : W.q.toUpperCase()} ${i + 1}/${total}`, question: q.question, options: q.options, answer: q.answer, visual: q.visual };

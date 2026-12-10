@@ -382,7 +382,7 @@ const MAKE_STYLES = {
   stock: { label: "Real footage", hint: "Stock video and photos, voice, captions. The cheapest.", cost: 0.02, looks: null },
   mix: { label: "Footage + drawings", hint: "Real footage, with Claude's animated drawings for numbers and ideas.", cost: 0.06,
     looks: [["glow", "Glow"], ["clean", "Clean"], ["comic", "Comic"], ["neon", "Neon"], ["sunset", "Sunset"], ["whiteboard", "Whiteboard"]] },
-  quiz: { label: "Quiz", hint: "3 questions with a countdown and the answer. All coded, every answer checked by Claude.", cost: 0.01, looks: null },
+  quiz: { label: "Quiz", hint: "5 questions with a countdown and the answer. All coded, every answer checked by Claude.", cost: 0.01, looks: null },
   story: { label: "Story stick", hint: "A stick-figure film Claude draws in code. Best for stories and \"what if\".", cost: 0.3,
     looks: [["noir", "Noir (night, cinematic)"], ["paper", "Storybook"], ["pop", "Pop (bright comic)"], ["atlas", "Talking maps (countries as characters)"], ["islamic", "Islamic (moral stories)"]] },
 };
