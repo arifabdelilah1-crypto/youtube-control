@@ -176,10 +176,11 @@ process.exit(0);
   let last = "no film written";
   try {
     let best = null;  // a film that works but missed the quality bar: kept in case no try reaches it
-    for (let t = 0; t < tries; t++) {
+    // the free system: each try goes to the next free model (one of them may be down or too weak for the film)
+    for (let t = 0; t < (isFree() ? Math.max(tries, 4) : tries); t++) {
       const message = t === 0 ? TASK : `${TASK}\n\nnode check.mjs still doesn't print OK:\n${last}\nFix film.jsx and run node check.mjs until it prints OK.`;
-      const res = await run("opencode", ["run", "--format", "json", "--dir", dir, "--model", fullModel(model), ...(t ? ["--continue"] : []), message],
-        { cwd: dir, env: { ...process.env, DEEPSEEK_API_KEY: dsKey, OPENCODE_DISABLE_AUTOUPDATE: "1" } }, 25 * 60e3);
+      const res = await run("opencode", ["run", "--format", "json", "--dir", dir, "--model", isFree() ? FREE_MODELS[t % FREE_MODELS.length] : fullModel(model), ...(t ? ["--continue"] : []), message],
+        { cwd: dir, env: { ...process.env, DEEPSEEK_API_KEY: dsKey, OPENCODE_DISABLE_AUTOUPDATE: "1" } }, (isFree() ? 15 : 25) * 60e3);
       const u = tokensOf(res.out);
       usage.input_tokens += u.input_tokens; usage.output_tokens += u.output_tokens;
       if (res.code !== 0) log(`opencode exited ${res.code}: ${res.err.slice(-400)}`);
