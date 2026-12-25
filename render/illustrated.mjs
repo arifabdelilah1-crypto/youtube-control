@@ -8,6 +8,7 @@
 // can't answer). 3. The paintings are made and kept in Storage (renders/materials/illustrated/<idea>/<n>.jpg). Everything is saved on the
 // idea as a Mix plan (ai.mix, ai.style = "illustrated") so the rest of the video job (voice, clips, render) is the Mix one.
 // What an earlier try already made (the text, the plan, each painting) is kept on the idea (ai.illustrated_draft) and reused.
+import { freeText, isFree } from "./freellm.mjs";
 import { GEO } from "../video/story/geo.js";
 import { ICONS } from "../video/explainer-icons.js";
 // the writers know today's date (else they write about 2022 as if it were now)
@@ -71,6 +72,7 @@ export async function dsJson(args, track, kind) {
 export const clean = (s, n) => String(s ?? "").replace(/[<>#\[\]{}]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 
 export async function deepseek({ key, system, user, maxTokens = 8000, log }) {
+  if (isFree()) { const out = await freeText({ system, user: `${dateNote()}\n\n${user}`, log }); return { text: out.text, usage: out.usage, model: out.model }; }
   let r, data;
   for (let attempt = 0; attempt < 3; attempt++) {
     r = await fetch("https://api.deepseek.com/chat/completions", {
@@ -87,6 +89,7 @@ export async function deepseek({ key, system, user, maxTokens = 8000, log }) {
   return { text: data.choices?.[0]?.message?.content || "", usage: { input_tokens: data.usage?.prompt_tokens || 0, output_tokens: data.usage?.completion_tokens || 0 }, model: "deepseek-flash" };
 }
 export async function claude({ key, system, user, maxTokens = 16000, log }) {
+  if (isFree()) { const out = await freeText({ system, user: `${dateNote()}\n\n${user}`, log }); return { text: out.text, usage: out.usage, model: out.model }; }
   const model = "claude-sonnet-5-5";
   for (let attempt = 0; attempt < 2; attempt++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -302,7 +305,7 @@ export async function writeIllustrated(idea, channel, options, ctx) {
   // how much of the video is painted (the paintings are the cost), and how long each picture stays after the first minute
   const share = Math.min(0.85, Math.max(0.3, Number(options.paint_share) || 0.75));
   const rhythm = RHYTHMS[options.rhythm] ? options.rhythm : "normal";
-  const keys = await call("story", { action: "key" }).catch(() => ({}));
+  const keys = isFree() ? { key: "free", ds_key: "free" } : await call("story", { action: "key" }).catch(() => ({}));
   const dsKey = keys.ds_key || process.env.DEEPSEEK_API_KEY;
   if (!dsKey) throw new Error("DeepSeek isn't set up: add DEEPSEEK_API_KEY in Supabase Edge Function secrets.");
   const alibaba = await aiKey("alibaba");

@@ -66,6 +66,8 @@ async function main() {
     geminiKey = await (await fetch(`${url}/rest/v1/rpc/ai_key_for`, { method: "POST", headers: H, body: JSON.stringify({ p_provider: "gemini" }) })).json();
     if (!geminiKey) log("no Gemini key in Settings -> AI keys");
   }
+  // the free system's test: OpenCode's free models write the films and narration ($0)
+  if (lab.free) { process.env.FREE_MODE = "1"; process.env.DEEPSEEK_API_KEY ||= "free"; log("free mode: OpenCode free models"); }
   fs.mkdirSync(OUT, { recursive: true });
   // writing test for the long documentaries: the outline (frame, hook, calls to action) and two chapters, no pictures
   if (lab.write) {

@@ -30,6 +30,8 @@ jobs:
       - name: Save results
         if: always()
         run: |
-          mkdir -p /tmp/out && cp -r free-lab-out/* /tmp/out/ 2>/dev/null || true
+          URL=$(git remote get-url origin); AUTH=$(git config --get http.https://github.com/.extraheader || true)
+          mkdir -p /tmp/out && cp -r free-lab-out/* /tmp/out/ && cd /tmp/out && git init -q -b free-lab
           git config user.name lab && git config user.email lab@users.noreply.github.com
-          git checkout --orphan free-lab && git rm -rqf . && cp -r /tmp/out/* . && git add -A && git commit -qm "free lab $(date -u +%FT%T)" && git push -qf origin free-lab
+          git add -A && git commit -qm "free lab $(date -u +%FT%T)"
+          git -c http.https://github.com/.extraheader="$AUTH" push -qf "$URL" free-lab

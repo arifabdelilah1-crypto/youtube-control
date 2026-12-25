@@ -21,7 +21,7 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci --no-audit --no-fund && npm i --no-save --no-audit --no-fund @resvg/resvg-js@2.6.2
-      - run: npm i -g --silent opencode-ai@1.19.6 && opencode --version
+      - run: npm i -g --silent opencode-ai@latest && opencode --version
       - name: Lab
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

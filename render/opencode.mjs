@@ -8,11 +8,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { FREE_MODELS, isFree } from "./freellm.mjs";
 export const OPENCODE_MODEL = process.env.OPENCODE_MODEL || "deepseek-v4-pro";
+// the free system: OpenCode's own free models ("opencode/...-free"), no provider, no key
+const fullModel = (model) => (isFree() ? (String(model).startsWith("opencode/") ? model : FREE_MODELS[0]) : String(model).includes("/") ? model : `deepseek/${model}`);
 // DeepSeek, declared here so OpenCode needs nothing else (an OpenAI-compatible API)
 const CONFIG = (model) => ({
   $schema: "https://opencode.ai/config.json",
-  model: `deepseek/${model}`,
+  model: fullModel(model),
   // it works alone in its folder: it may edit files and run commands there, never fetch the web
   permission: { edit: "allow", bash: "allow", webfetch: "deny", external_directory: "allow" },
   provider: {
@@ -135,7 +138,7 @@ function tokensOf(jsonl) {
  */
 export async function opencodeFilm({ ROOT, rules, data, lines, aspect = "9:16", step = 0, dsKey, log = () => {}, model = OPENCODE_MODEL, tries = 3, examples = null, gate = true, gateOpts = {} }) {
   examples = examples || referenceFilms(ROOT, aspect);
-  if (!dsKey) throw new Error("OpenCode needs DeepSeek: add DEEPSEEK_API_KEY in Supabase Edge Function secrets.");
+  if (!dsKey && !isFree()) throw new Error("OpenCode needs DeepSeek: add DEEPSEEK_API_KEY in Supabase Edge Function secrets.");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opencode-film-"));
   const { runCheck } = await import("./story.mjs");
   fs.writeFileSync(path.join(dir, "opencode.json"), JSON.stringify(CONFIG(model), null, 2));
@@ -175,7 +178,7 @@ process.exit(0);
     let best = null;  // a film that works but missed the quality bar: kept in case no try reaches it
     for (let t = 0; t < tries; t++) {
       const message = t === 0 ? TASK : `${TASK}\n\nnode check.mjs still doesn't print OK:\n${last}\nFix film.jsx and run node check.mjs until it prints OK.`;
-      const res = await run("opencode", ["run", "--format", "json", "--dir", dir, "--model", `deepseek/${model}`, ...(t ? ["--continue"] : []), message],
+      const res = await run("opencode", ["run", "--format", "json", "--dir", dir, "--model", fullModel(model), ...(t ? ["--continue"] : []), message],
         { cwd: dir, env: { ...process.env, DEEPSEEK_API_KEY: dsKey, OPENCODE_DISABLE_AUTOUPDATE: "1" } }, 25 * 60e3);
       const u = tokensOf(res.out);
       usage.input_tokens += u.input_tokens; usage.output_tokens += u.output_tokens;

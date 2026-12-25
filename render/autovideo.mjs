@@ -214,7 +214,9 @@ async function buildScenes(idea, channel, options, project) {
   const language = options.language || ai.language || style.language || channel.language || "en";
   // the network's own voice style (its identity) wins over the one the writer suggests for this subject
   const voiceStyle = options.voice_style || style.voice_style || brief.voice_style || "natural";
-  const voice = chooseVoice({ language, picked: options.voice, networkVoice: project?.voice || style.voice, gender: brief.voice_gender });
+  // the free system: the channel's free voice (Kokoro / Piper / Edge) as given, never a paid Gemini voice
+  const voice = options.free && options.voice ? options.voice
+    : chooseVoice({ language, picked: options.voice, networkVoice: project?.voice || style.voice, gender: brief.voice_gender });
   // Gemini voices read the style from their instruction (collectors/gemini_voice.py): only a small speed-up, no slowing presets
   const rate = /^gemini-/.test(voice) ? Number(style.voice_rate) || (voiceStyle === "natural" ? 1.1 : 1.0)
     : voiceStyle === "natural" || !PRESETS[voiceStyle] ? Number(style.voice_rate) || 1.1 : PRESETS[voiceStyle].rate;
@@ -579,7 +581,9 @@ async function main(id) {
   const skip = async (key, why) => { await report({ steps: run.steps.map((s) => (s.key === key ? { ...s, status: "skipped", detail: why } : s)) }); };
   // a video makes about 15 AI calls: near the cap it waits for room before it starts (the first step shows why)
   stepNote = (text) => report({ steps: run.steps.map((s, i) => (i === 0 ? { ...s, status: "waiting", detail: text } : s)) });
-  await waitForAiRoom(15);
+  // the free system ($0): every AI step uses OpenCode's free models (render/freellm.mjs), voices are Kokoro / Piper / Edge
+  if (options.free) { process.env.FREE_MODE = "1"; log("Free mode: OpenCode free models, free voices, $0"); }
+  else await waitForAiRoom(15);
   stepNote = null;
 
   // the network may have a script to keep, or none yet

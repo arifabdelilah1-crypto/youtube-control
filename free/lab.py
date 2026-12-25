@@ -27,7 +27,7 @@ if WHAT in ("all", "llm"):
     prompt = ('Return only JSON {"title":"","hook":"","lines":[]} for a 40-second YouTube Short in English: '
               '"What if Morocco won the 2030 World Cup?". 8 narration lines, the first line is a hook under 12 words.')
     tests = []
-    for m in free[:6]:
+    for m in free:
         r, secs = sh(["opencode", "run", "--model", m, prompt], timeout=300)
         txt = (r.stdout or "")[-3000:]
         ok = bool(re.search(r'"lines"\s*:\s*\[', txt))

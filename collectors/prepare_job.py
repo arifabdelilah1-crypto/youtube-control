@@ -24,6 +24,7 @@ import edge_tts
 from common import DB, HTTP, SUPABASE_KEY, SUPABASE_URL, log, require_env
 from gemini_voice import is_gemini, speak_many as gemini_many
 from supertonic_voice import is_supertonic, speak
+from free_voice import is_free, speak as free_speak
 from voice_fx import apply_fx, clean_fx, has_fx
 
 BYTES_PER_SECOND = 48_000 / 8  # Edge TTS default output: 24 kHz, 48 kbit/s mono MP3 (constant bitrate)
@@ -93,7 +94,7 @@ async def main() -> int:
         if not re.fullmatch(r"[0-9a-f-]{36}", sys.argv[2]):
             sys.exit("invalid id")
         project = DB().select("video_projects", {"select": "voice,settings", "id": f"eq.{sys.argv[2]}"})[0]
-        print("engine=supertonic" if is_supertonic(project["voice"]) else "engine=gemini" if is_gemini(project["voice"]) else "engine=edge")
+        print("engine=supertonic" if is_supertonic(project["voice"]) else "engine=free" if is_free(project["voice"]) else "engine=gemini" if is_gemini(project["voice"]) else "engine=edge")
         print(f"effects={str(has_fx((project.get('settings') or {}).get('voice_fx'))).lower()}")
         return 0
     project_id = sys.argv[1]
@@ -109,14 +110,15 @@ async def main() -> int:
     scenes = db.select("project_scenes", {"select": "*", "project_id": f"eq.{project_id}", "order": "idx"})
     todo = [s for s in scenes if s["id"] in only] if only else scenes
     supertonic = is_supertonic(project["voice"])
+    free = is_free(project["voice"])
     gemini = is_gemini(project["voice"])
-    voice, rate = (project["voice"], project.get("voice_rate")) if supertonic or gemini else (tts_voice(project["voice"]), tts_rate(project.get("voice_rate")))
+    voice, rate = (project["voice"], project.get("voice_rate")) if supertonic or gemini or free else (tts_voice(project["voice"]), tts_rate(project.get("voice_rate")))
     settings = project.get("settings") or {}
     fx = None if gemini else settings.get("voice_fx")
     style = settings.get("voice_style") or "natural"
     log(f"Project {project_id}: {len(todo)} of {len(scenes)} scenes, voice {voice} {rate}, effects {clean_fx(fx) if has_fx(fx) else 'none'}")
 
-    sem = asyncio.Semaphore(1 if supertonic else 2 if gemini else 4)  # Gemini: few at a time (per-minute limit)  # Supertonic-3 already uses every processor for one line
+    sem = asyncio.Semaphore(1 if supertonic or free else 2 if gemini else 4)  # Gemini: few at a time (per-minute limit)  # Supertonic-3 already uses every processor for one line
 
     made: dict = {}  # Gemini: every scene's voice made up front, in as few requests as possible
 
@@ -129,6 +131,8 @@ async def main() -> int:
                 audio, words, duration = made[scene["id"]]
             elif supertonic:
                 audio, words, duration = await asyncio.to_thread(speak, text, voice, rate, project.get("language") or "en")
+            elif free:
+                audio, words, duration = await asyncio.to_thread(free_speak, text, voice, rate, project.get("language") or "en")
             else:
                 audio, words = await synthesize(text, voice, rate)
                 duration = round(len(audio) / BYTES_PER_SECOND, 3)

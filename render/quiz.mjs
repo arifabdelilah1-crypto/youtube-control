@@ -9,6 +9,7 @@ import { GEO } from "../video/story/geo.js";
 import { ICONS } from "../video/explainer-icons.js";
 import { EMOJI_NAMES } from "../video/emoji-names.js";
 import { claude, clean, dsJson, hashtagsOf, jsonOf } from "./illustrated.mjs";
+import { isFree } from "./freellm.mjs";
 
 const URL_ = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -89,7 +90,7 @@ export async function writeQuiz(idea, channel, options, ctx) {
   const W = WORDS[language] || WORDS.en;
   const n = Math.max(3, Math.min(5, Number(options.questions) || 5));
   const hold = Math.max(2, Math.min(5, Number(options.countdown) || 3));
-  const keys = await call("story", { action: "key" }).catch(() => ({}));
+  const keys = isFree() ? { key: "free", ds_key: "free" } : await call("story", { action: "key" }).catch(() => ({}));
   const dsKey = keys.ds_key || process.env.DEEPSEEK_API_KEY;
   if (!dsKey && !keys.key) throw new Error("Neither DeepSeek nor Claude is set up: add DEEPSEEK_API_KEY or ANTHROPIC_API_KEY in Supabase Edge Function secrets.");
   let cost = 0;

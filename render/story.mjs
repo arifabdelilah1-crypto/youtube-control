@@ -2,6 +2,7 @@
 // using our kit (video/story/kit.js). The code is checked in a locked-down Node process (render/story_check.mjs); when it fails,
 // Claude gets the error and fixes it (twice at most). Saved on the idea: the narration lines as the script, the code in ai.story.
 // Runs inside the "Generate video" job (no time limit there, unlike the Supabase functions): the key comes from the story function.
+import { freeText, isFree } from "./freellm.mjs";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -148,6 +149,7 @@ function parseOutput(text) {
 
 /** One DeepSeek call for a narration (JSON). Returns {text, usage} like claude(). */
 async function deepseek({ key, system, user, maxTokens = 8000, log, model = null }) {
+  if (isFree()) { const out = await freeText({ system, user: `${dateNote()}\n\n${user}`, log }); return { text: out.text, usage: out.usage, model: out.model }; }
   let r, data;
   for (let attempt = 0; attempt < 3; attempt++) {
     r = await fetch("https://api.deepseek.com/chat/completions", {
@@ -199,7 +201,7 @@ const jsonOf = (text) => { const a = text.indexOf("{"), b = text.lastIndexOf("}"
 // default: STORY_WRITER when set, else OpenCode + DeepSeek; OpenCode is tuned to
 // Claude's quality in the film lab (render/filmlab.mjs): the default since 2026-12-01
 const WRITERS = ["claude", "deepseek", "opencode", "antigravity"];
-const writerOf = (options) => (WRITERS.includes(options.writer) ? options.writer
+const writerOf = (options) => (isFree() ? "opencode" : WRITERS.includes(options.writer) ? options.writer
   : WRITERS.includes(process.env.STORY_WRITER) ? process.env.STORY_WRITER : "opencode");
 
 /**
@@ -222,6 +224,7 @@ const filmRules = (system) => system.replace(/\n*ANSWER FORMAT, exactly:[\s\S]*$
 
 /** One streamed Claude call (no time limit in the job). Returns {text, usage}. */
 async function claude({ key, model, system, user, maxTokens = 32000, log, cache = false }) {
+  if (isFree()) { const out = await freeText({ system, user: `${dateNote()}\n\n${user}`, log }); return { text: out.text, usage: out.usage, model: out.model }; }
   // cache: the long system part (rules, kit, example) is written once and read back cheaply by the next calls (5 minutes)
   const sys = cache ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] : system;
   const body = { model, max_tokens: maxTokens, system: sys, stream: true, messages: [{ role: "user", content: `${dateNote()}\n\n${user}` }] };
@@ -293,7 +296,7 @@ export async function writeStoryFilm(idea, channel, options, ctx) {
   if (LONG[options.length]) return writeLongStory(idea, channel, options, ctx);
   const { ROOT, rest, call, log, note, warn } = ctx;
   const model = PRICES[options.ai_model] ? options.ai_model : "claude-opus-5-5";
-  const keys = process.env.ANTHROPIC_API_KEY ? { key: process.env.ANTHROPIC_API_KEY, ds_key: process.env.DEEPSEEK_API_KEY } : await call("story", { action: "key" });
+  const keys = isFree() ? { key: "free", ds_key: "free" } : process.env.ANTHROPIC_API_KEY ? { key: process.env.ANTHROPIC_API_KEY, ds_key: process.env.DEEPSEEK_API_KEY } : await call("story", { action: "key" });
   const key = keys.key, dsKey = keys.ds_key || process.env.DEEPSEEK_API_KEY || null;
   const byOC = ["opencode", "antigravity"].includes(writerOf(options));
   if (byOC && !dsKey) throw new Error("OpenCode needs DeepSeek: add DEEPSEEK_API_KEY in Supabase Edge Function secrets.");
@@ -468,7 +471,7 @@ async function writeLongStory(idea, channel, options, ctx) {
   const { ROOT, rest, call, log, note } = ctx;
   const storyModel = PRICES[options.ai_model] ? options.ai_model : "claude-opus-5-5";
   const filmModel = PRICES[options.film_model] ? options.film_model : "claude-sonnet-5-5";
-  const keys = process.env.ANTHROPIC_API_KEY ? { key: process.env.ANTHROPIC_API_KEY, ds_key: process.env.DEEPSEEK_API_KEY } : await call("story", { action: "key" });
+  const keys = isFree() ? { key: "free", ds_key: "free" } : process.env.ANTHROPIC_API_KEY ? { key: process.env.ANTHROPIC_API_KEY, ds_key: process.env.DEEPSEEK_API_KEY } : await call("story", { action: "key" });
   const key = keys.key, dsKey = keys.ds_key || process.env.DEEPSEEK_API_KEY || null;
   const byOC = ["opencode", "antigravity"].includes(writerOf(options)) && !!dsKey;
   if (!byOC && !key) throw new Error("Claude isn't set up: add ANTHROPIC_API_KEY in Supabase Edge Function secrets.");
