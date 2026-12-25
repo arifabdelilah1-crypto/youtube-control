@@ -28,7 +28,7 @@
     .stat { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
     .stat .n { font-size:30px; font-weight:700; letter-spacing:-.03em; }
     .stat .l { color:var(--mute); font-size:13px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:14px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap:14px; }
     .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; }
     .card.off { opacity:.72; }
     .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
@@ -39,7 +39,8 @@
     label { font-size:13px; color:var(--mute); display:flex; flex-direction:column; gap:4px; }
     select, input, textarea { background:#0E100F; color:var(--ink); border:1px solid var(--line); border-radius:9px; padding:7px 9px; font:inherit; font-size:14px; }
     textarea { resize:vertical; min-height:54px; }
-    .fields { display:grid; grid-template-columns:1.4fr .6fr .6fr .9fr; gap:8px; }
+    .fields { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,.6fr) minmax(0,.7fr) minmax(0,.9fr); gap:8px; }
+    .fields select, .fields input { width:100%; min-width:0; }
     .chips { display:flex; gap:6px; }
     .chip { border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:13px; cursor:pointer; user-select:none; }
     .chip.on { background:rgba(184,240,74,.14); border-color:var(--lime); color:var(--lime); }

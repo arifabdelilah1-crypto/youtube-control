@@ -348,7 +348,7 @@ export async function writeStoryFilm(idea, channel, options, ctx) {
     await note("The story editor is tightening the narration");
     meta = await polishNarration({ dsKey, meta, user, islamic, log, track });
     meta.lines = meta.lines.map((l) => String(l).replace(/[#[\]{}<>]/g, "").replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 20);
-    await note(writerOf(options) === "antigravity" ? "Antigravity is coding the film (Gemini)" : "OpenCode is coding the film (DeepSeek)");
+    await note(writerOf(options) === "antigravity" ? "Antigravity is coding the film (Gemini)" : isFree() ? "OpenCode is coding the film (free model)" : "OpenCode is coding the film (DeepSeek)");
     const oc = await agentFilm(options, rest, { ROOT, rules: filmRules(system), data: JSON.parse(user.slice(0, user.lastIndexOf("}") + 1)), lines: meta.lines, aspect, dsKey, log, gateOpts: { atlas: maps } });
     await track(oc.usage, "story_film", oc.model);
     ({ film, check } = oc);
