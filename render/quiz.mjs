@@ -108,7 +108,7 @@ export async function writeQuiz(idea, channel, options, ctx) {
   let quiz;
   try {
     if (!dsKey) throw new Error("no DeepSeek key");
-    await note("DeepSeek is writing the questions");
+    await note(isFree() ? "A free model is writing the questions" : "DeepSeek is writing the questions");
     quiz = await dsJson({ key: dsKey, log, maxTokens: 4000, system: WRITE_SYSTEM(lang, n), user: writeUser }, track, "quiz_write");
   } catch (e) {
     if (!keys.key) throw e;
