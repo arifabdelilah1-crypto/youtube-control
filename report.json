@@ -1,0 +1,206 @@
+{
+ "started": "2026-12-25T16:15:30Z",
+ "models_total": 12,
+ "free_models": [
+  "opencode/beam-free",
+  "opencode/deepseek-v4.1-flash-free",
+  "opencode/flint-40b-free",
+  "opencode/glm-5.3-flash-free",
+  "opencode/hy4-flash-free",
+  "opencode/iceman-free",
+  "opencode/inkling-2-small-free",
+  "opencode/longcat-2.5-free",
+  "opencode/mimo-v2.6-flash-free",
+  "opencode/nemotron-3.5-lightning-free",
+  "opencode/nemotron-3.5-super-vl-free"
+ ],
+ "llm_tests": [
+  {
+   "model": "opencode/beam-free",
+   "seconds": 1.1,
+   "json_ok": false,
+   "rc": 1,
+   "out": "",
+   "err": "\u001b[91m\u001b[1mError: \u001b[0m{\n  \"name\": \"UnknownError\",\n  \"data\": {\n    \"message\": \"Unexpected server error. Check server logs for details.\",\n    \"ref\": \"err_78866748\"\n  }\n}\n"
+  },
+  {
+   "model": "opencode/deepseek-v4.1-flash-free",
+   "seconds": 8.5,
+   "json_ok": true,
+   "rc": 0,
+   "out": "{\"title\":\"What If Morocco Won the 2030 World Cup?\",\"hook\":\"What if Morocco won the 2030 World Cup?\",\"lines\":[\"What if Morocco won the 2030 World Cup?\",\"Picture it: the Atlas Lions defy every prediction and storm through the tournament on home soil.\",\"The final ends in chaos, then pure joy, as the whistle confirms history.\",\"Morocco becomes the first African and Arab nation ever to lift the World Cup.\",\"Cities erupt from Casablanca to Rabat, with flags flooding every street and balcony.\",\"The victory transforms African football, funding academies and inspiring millions of kids.\",\"Sponsors and tourists flood in, while the world finally respects the Moroccan project.\",\"But pressure mounts: was this destiny, or just the beginning of a new era?\"]}\n",
+   "err": "\u001b[0m\n> build · deepseek-v4.1-flash-free\n\u001b[0m\n"
+  },
+  {
+   "model": "opencode/flint-40b-free",
+   "seconds": 1.2,
+   "json_ok": false,
+   "rc": 1,
+   "out": "",
+   "err": "\u001b[91m\u001b[1mError: \u001b[0m{\n  \"name\": \"UnknownError\",\n  \"data\": {\n    \"message\": \"Unexpected server error. Check server logs for details.\",\n    \"ref\": \"err_ac00d33b\"\n  }\n}\n"
+  },
+  {
+   "model": "opencode/glm-5.3-flash-free",
+   "seconds": 1.3,
+   "json_ok": false,
+   "rc": 1,
+   "out": "",
+   "err": "\u001b[91m\u001b[1mError: \u001b[0m{\n  \"name\": \"UnknownError\",\n  \"data\": {\n    \"message\": \"Unexpected server error. Check server logs for details.\",\n    \"ref\": \"err_63fa1593\"\n  }\n}\n"
+  },
+  {
+   "model": "opencode/hy4-flash-free",
+   "seconds": 8.1,
+   "json_ok": true,
+   "rc": 0,
+   "out": "{\"title\":\"What If Morocco Won the 2030 World Cup?\",\"hook\":\"Imagine Morocco lifting the World Cup trophy in 2030.\",\"lines\":[\"Imagine Morocco lifting the World Cup trophy in 2030.\",\"They'd become the first African and Arab nation to win it.\",\"Co-hosting with Spain and Portugal, the Atlas Lions would feel unstoppable.\",\"Bono in goal, Hakimi flying forward, a roaring stadium in Casablanca.\",\"A final against Argentina, and Brahim Díaz strikes in extra time.\",\"From Dakar to Cairo to Lagos, the whole continent erupts.\",\"FIFA crowns a new dynasty, and world football changes forever.\",\"Would you back Morocco for 2030? Drop your prediction below.\"]}\n",
+   "err": "\u001b[0m\n> build · hy4-flash-free\n\u001b[0m\n"
+  },
+  {
+   "model": "opencode/iceman-free",
+   "seconds": 7.9,
+   "json_ok": true,
+   "rc": 0,
+   "out": "{\n  \"title\": \"What If Morocco Won the 2030 World Cup?\",\n  \"hook\": \"Morocco wins the 2030 World Cup—here's what changes.\",\n  \"lines\": [\n    \"Morocco wins the 2030 World Cup—here's what changes.\",\n    \"Casablanca erupts as the final whistle sparks nationwide celebrations.\",\n    \"The Atlas Lions become legends, inspiring a new generation overnight.\",\n    \"Morocco's football academies boom, with youth sign-ups skyrocketing everywhere.\",\n    \"Global stars flock to Botola clubs, boosting local talent and rivalries.\",\n    \"Tourism surges as fans visit stadiums, cities, and historic medinas.\",\n    \"African football gains momentum, with more investment and bigger stages.\",\n    \"A World Cup trophy at home turns a dream into a lasting legacy.\"\n  ]\n}\n",
+   "err": "\u001b[0m\n> build · iceman-free\n\u001b[0m\n"
+  },
+  {
+   "model": "opencode/inkling-2-small-free",
+   "seconds": 1.2,
+   "json_ok": false,
+   "rc": 1,
+   "out": "",
+   "err": "\u001b[91m\u001b[1mError: \u001b[0m{\n  \"name\": \"UnknownError\",\n  \"data\": {\n    \"message\": \"Unexpected server error. Check server logs for details.\",\n    \"ref\": \"err_fafc3dce\"\n  }\n}\n"
+  },
+  {
+   "model": "opencode/longcat-2.5-free",
+   "seconds": 1.4,
+   "json_ok": false,
+   "rc": 1,
+   "out": "",
+   "err": "\u001b[91m\u001b[1mError: \u001b[0m{\n  \"name\": \"UnknownError\",\n  \"data\": {\n    \"message\": \"Unexpected server error. Check server logs for details.\",\n    \"ref\": \"err_cbd131e3\"\n  }\n}\n"
+  },
+  {
+   "model": "opencode/mimo-v2.6-flash-free",
+   "seconds": 8.0,
+   "json_ok": true,
+   "rc": 0,
+   "out": "{\"title\":\"What If Morocco Won the 2030 World Cup?\",\"hook\":\"What if Morocco shocked the world in 2030?\",\"lines\":[\"What if Morocco shocked the world in 2030?\",\"Imagine the final whistle blowing in Casablanca.\",\"The Atlas Lions lift the trophy at home.\",\"Streets across Africa erupt in celebration that night.\",\"A whole continent shares one historic moment.\",\"Morocco becomes the first African World Cup winner.\",\"Legends are born overnight in Rabat and Marrakesh.\",\"Football changes forever because of one dream.\"]}\n",
+   "err": "\u001b[0m\n> build · mimo-v2.6-flash-free\n\u001b[0m\n"
+  },
+  {
+   "model": "opencode/nemotron-3.5-lightning-free",
+   "seconds": 16.2,
+   "json_ok": true,
+   "rc": 0,
+   "out": "{\n  \"title\": \"What if Morocco won the 2030 World Cup?\",\n  \"hook\": \"Morocco shocks the world in 2030\",\n  \"lines\": [\n    \"Morocco shocks the world in 2030\",\n    \"The Atlas Lions lift the trophy\",\n    \"Fans celebrate across Casablanca\",\n    \"Europe's giants fall in shock defeats\",\n    \"Moroccan players become global icons\",\n    \"The nation erupts in jubilation\",\n    \"A new footballing superpower rises\",\n    \"The 2030 tournament forever changed\"\n  ]\n}\n",
+   "err": "\u001b[0m\n> build · nemotron-3.5-lightning-free\n\u001b[0m\n"
+  },
+  {
+   "model": "opencode/nemotron-3.5-super-vl-free",
+   "seconds": 61.7,
+   "json_ok": true,
+   "rc": 0,
+   "out": "{\"title\":\"What if Morocco Won the 2030 World Cup?\",\"hook\":\"Imagine Morocco lifting the 2030 World Cup trophy.\",\"lines\":[\"Imagine Morocco lifting the 2030 World Cup trophy.\",\"From Casablanca to Rabat, the streets explode in celebration.\",\"Atlas Lions become the first African nation to win the World Cup.\",\"Hakimi scores the winning penalty in the final minute.\",\"The entire continent dances to the rhythm of Moroccan pride.\",\"History is rewritten on the biggest stage in sports.\",\"A dream once thought impossible becomes reality.\",\"Morocco 2030 — a victory that changes football forever.\"]}\n",
+   "err": "\u001b[0m\n> build · nemotron-3.5-super-vl-free\n\u001b[0m\n"
+  }
+ ],
+ "voices": [
+  {
+   "engine": "kokoro",
+   "lang": "en",
+   "voice": "am_michael",
+   "audio_s": 8.0,
+   "gen_s": 2.7
+  },
+  {
+   "engine": "kokoro",
+   "lang": "en",
+   "voice": "bm_george",
+   "audio_s": 8.02,
+   "gen_s": 2.6
+  },
+  {
+   "engine": "kokoro",
+   "lang": "fr",
+   "voice": "ff_siwis",
+   "audio_s": 6.91,
+   "gen_s": 2.2
+  },
+  {
+   "engine": "kokoro",
+   "lang": "es",
+   "voice": "em_alex",
+   "audio_s": 8.09,
+   "gen_s": 1.6
+  },
+  {
+   "engine": "piper",
+   "lang": "de",
+   "voice": "de_DE-thorsten-high",
+   "audio_s": 4.9,
+   "gen_s": 1.2
+  },
+  {
+   "engine": "piper",
+   "lang": "ar",
+   "voice": "ar_JO-kareem-medium",
+   "audio_s": 12.35,
+   "gen_s": 0.7
+  },
+  {
+   "engine": "piper",
+   "lang": "fr",
+   "voice": "fr_FR-siwis-medium",
+   "audio_s": 7.11,
+   "gen_s": 0.5
+  },
+  {
+   "engine": "piper",
+   "lang": "es",
+   "voice": "es_ES-davefx-medium",
+   "audio_s": 8.32,
+   "gen_s": 0.5
+  },
+  {
+   "engine": "edge",
+   "lang": "ar",
+   "voice": "ar-SA-HamedNeural",
+   "ok": true,
+   "audio_s": 9.6,
+   "gen_s": 0.7
+  },
+  {
+   "engine": "edge",
+   "lang": "de",
+   "voice": "de-DE-ConradNeural",
+   "ok": true,
+   "audio_s": 7.18,
+   "gen_s": 0.7
+  },
+  {
+   "engine": "edge",
+   "lang": "fr",
+   "voice": "fr-FR-HenriNeural",
+   "ok": true,
+   "audio_s": 8.69,
+   "gen_s": 0.7
+  },
+  {
+   "engine": "edge",
+   "lang": "es",
+   "voice": "es-ES-AlvaroNeural",
+   "ok": true,
+   "audio_s": 10.46,
+   "gen_s": 0.7
+  },
+  {
+   "engine": "edge",
+   "lang": "en",
+   "voice": "en-US-AndrewMultilingualNeural",
+   "ok": false,
+   "audio_s": null,
+   "gen_s": 2.8
+  }
+ ],
+ "finished": "2026-12-25T16:17:53Z"
+}
