@@ -23,8 +23,8 @@ async function rest(method, path, body, prefer = "return=representation") {
 
 const LANG = { en: "English", fr: "French", es: "Spanish", de: "German", ar: "Modern Standard Arabic (فصحى, never a dialect)" };
 const FORMAT_RULES = {
-  quiz: "a 5-question quiz Short (easy to hard, only settled facts that never change). The topic is the quiz's theme, e.g. \"World Cup finals quiz\".",
-  story: "a 40-50 second animated story Short: a 'what if', a POV ('You take the last penalty...') or a surprising true story, told as events you can SEE.",
+  quiz: "a 5-question quiz Short (easy to hard, only settled facts that never change). The topic is the quiz's theme, e.g. \"World Cup finals quiz\"; if the title names a number of questions it is 5.",
+  story: "a 40-50 second animated story Short: a 'what if', a POV ('You take the last penalty...') or a surprising true story, told as events you can SEE. NEVER a quiz or 'N questions' title.",
   long: "a 14-minute animated documentary episode (16:9), a question with stakes, told as a story in chapters.",
 };
 
@@ -35,7 +35,7 @@ async function planTopics(fc, ch, format, n) {
   const system = `You plan videos for the YouTube channel "${ch.network_name || ch.title}". Language of every title: ${LANG[fc.language] || fc.language}.
 Channel identity: ${fc.notes || "(none given)"}
 Format: ${FORMAT_RULES[format]}
-Your job: ${n} new video topics that copy what made the channel's best videos win (their subject family, their angle, their
+Your job: ${n} new video topics IN THIS FORMAT that copy what made the channel's best videos win (their subject family, their angle, their
 promise in the title), never a repeat or a near-repeat of an earlier title. Prefer evergreen subjects (they keep getting views),
 nothing that depends on news after your knowledge. Each topic is the YouTube title itself: at most 70 characters, curiosity, concrete.
 "why": which winning video (or pattern) it builds on, in a few words.
@@ -44,7 +44,9 @@ Return only JSON: {"topics":[{"topic":"","why":""}]}`;
   const out = await freeJson({ system, user, log });
   const seen = new Set(recent.map((r) => String(r.title).toLowerCase().trim()));
   return (out.data.topics || []).map((t) => ({ topic: String(t.topic || "").replace(/[<>]/g, "").trim().slice(0, 100), why: String(t.why || "").slice(0, 200) }))
-    .filter((t) => t.topic && !seen.has(t.topic.toLowerCase())).slice(0, n);
+    .filter((t) => t.topic && !seen.has(t.topic.toLowerCase()))
+    // a story topic that is really a quiz ("3 preguntas...", "Quiz:") is left out
+    .filter((t) => format === "quiz" || !/\b(quiz|questions?|preguntas?|fragen)\b|أسئلة|سؤال/i.test(t.topic)).slice(0, n);
 }
 
 function optionsFor(fc, ch, format) {
