@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0D0C">
+  <meta name="robots" content="noindex">
+  <title>YouTube Free · $0 studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0B0D0C; --panel:#131614; --line:#232825; --ink:#E9EEE9; --mute:#8A948D; --lime:#B8F04A; --red:#FF5A4E; --amber:#F2B84B; --blue:#7CC4FF; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 "Space Grotesk", system-ui, sans-serif; }
+    a { color: var(--lime); }
+    header { display:flex; align-items:center; gap:16px; padding:18px 28px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(11,13,12,.92); backdrop-filter:blur(8px); z-index:5; }
+    .brand { font-weight:700; font-size:20px; letter-spacing:-.02em; }
+    .brand b { color:var(--lime); }
+    .zero { font-family:"JetBrains Mono", monospace; font-size:13px; padding:4px 10px; border:1px solid var(--lime); color:var(--lime); border-radius:999px; }
+    nav { display:flex; gap:4px; margin-left:auto; }
+    nav button, .btn { background:transparent; color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:8px 14px; font:inherit; cursor:pointer; }
+    nav button.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+    .btn.go { background:var(--lime); color:#0B0D0C; border-color:var(--lime); font-weight:600; }
+    .btn.small { padding:5px 10px; font-size:13px; }
+    main { padding:24px 28px 80px; max-width:1400px; margin:0 auto; }
+    .stats { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-bottom:22px; }
+    .stat { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+    .stat .n { font-size:30px; font-weight:700; letter-spacing:-.03em; }
+    .stat .l { color:var(--mute); font-size:13px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:14px; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; }
+    .card.off { opacity:.72; }
+    .row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .title { font-weight:700; font-size:17px; }
+    .muted { color:var(--mute); font-size:13px; }
+    .pill { font-family:"JetBrains Mono", monospace; font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--mute); }
+    .pill.ok { color:var(--lime); border-color:rgba(184,240,74,.4); } .pill.bad { color:var(--red); border-color:rgba(255,90,78,.4); } .pill.run { color:var(--blue); border-color:rgba(124,196,255,.4); } .pill.wait { color:var(--amber); border-color:rgba(242,184,75,.4); }
+    label { font-size:13px; color:var(--mute); display:flex; flex-direction:column; gap:4px; }
+    select, input, textarea { background:#0E100F; color:var(--ink); border:1px solid var(--line); border-radius:9px; padding:7px 9px; font:inherit; font-size:14px; }
+    textarea { resize:vertical; min-height:54px; }
+    .fields { display:grid; grid-template-columns:1.4fr .6fr .6fr .9fr; gap:8px; }
+    .chips { display:flex; gap:6px; }
+    .chip { border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:13px; cursor:pointer; user-select:none; }
+    .chip.on { background:rgba(184,240,74,.14); border-color:var(--lime); color:var(--lime); }
+    .switch { width:42px; height:24px; border-radius:999px; background:#2A302C; position:relative; cursor:pointer; border:none; flex:none; }
+    .switch::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#cfd6d0; transition:.15s; }
+    .switch.on { background:var(--lime); } .switch.on::after { left:21px; background:#0B0D0C; }
+    .win { display:flex; justify-content:space-between; gap:10px; font-size:13px; padding:4px 0; border-top:1px dashed var(--line); }
+    .win span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .x { font-family:"JetBrains Mono", monospace; color:var(--lime); flex:none; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+    th { color:var(--mute); font-weight:500; font-size:13px; }
+    .auth { max-width:380px; margin:12vh auto; background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:26px; display:flex; flex-direction:column; gap:12px; }
+    .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:10px; font-weight:600; display:none; z-index:9; }
+    @media (max-width: 760px) { .stats { grid-template-columns:repeat(2, 1fr); } .fields { grid-template-columns:1fr 1fr; } header { flex-wrap:wrap; } nav { margin-left:0; } main, header { padding-left:14px; padding-right:14px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">YouTube <b>Free</b></div>
+    <span class="zero" id="zero">$0.00 AI spend</span>
+    <nav id="nav" hidden>
+      <button data-tab="channels" class="on">Channels</button>
+      <button data-tab="queue">Queue</button>
+      <button data-tab="winners">Winners</button>
+      <button data-tab="stack">Free stack</button>
+      <button id="out">Sign out</button>
+    </nav>
+  </header>
+  <main id="app"></main>
+  <div class="toast" id="toast"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

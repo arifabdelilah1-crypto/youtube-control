@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 
 // the ones that answered on the GitHub runner (free lab, Dec 2026), best first
-export const FREE_MODELS = (process.env.FREE_MODELS || "opencode/deepseek-v4.1-flash-free,opencode/iceman-free,opencode/hy4-flash-free,opencode/mimo-v2.6-flash-free,opencode/longcat-2.5-free,opencode/nemotron-3.5-super-vl-free,opencode/glm-5.3-flash-free")
+export const FREE_MODELS = (process.env.FREE_MODELS || "opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free,opencode/mimo-v2.6-flash-free,opencode/iceman-free,opencode/nemotron-3.5-super-vl-free,opencode/nemotron-3.5-lightning-free,opencode/glm-5.3-flash-free,opencode/longcat-2.5-free")
   .split(",").map((s) => s.trim()).filter(Boolean);
 export const isFree = () => process.env.FREE_MODE === "1";
 const dead = new Set();
