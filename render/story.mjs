@@ -13,7 +13,7 @@ import { antigravityFilm } from "./antigravity.mjs";
 // the writers know today's date (else they write about 2022 as if it were now)
 const dateNote = () => `Today is ${new Date().toISOString().slice(0, 10)}. Write as of today: earlier years are the past (never present them as current or upcoming), say "this year" only for ${new Date().getUTCFullYear()}, and never invent events after today.`;
 
-const PRICES = { "claude-opus-5-5": [4, 20], "claude-fable-5-2": [8, 40], "claude-sonnet-5-5": [2, 10], "deepseek-flash": [0.15, 0.6], "deepseek-v4-pro": [0.5, 2], "gemini-3.6-flash": [0.75, 3.75] };
+const PRICES = { "opencode-free": [0, 0], "claude-opus-5-5": [4, 20], "claude-fable-5-2": [8, 40], "claude-sonnet-5-5": [2, 10], "deepseek-flash": [0.15, 0.6], "deepseek-v4-pro": [0.5, 2], "gemini-3.6-flash": [0.75, 3.75] };
 // words of narration for each length (second-person stories are told fast: ~2.6 words a second)
 const LENGTHS = { short30: [70, 85, "6 to 8"], short45: [100, 120, "8 to 11"], short60: [140, 160, "10 to 13"] };
 // long YouTube videos (16:9), written in chapters: [chapters, words per chapter, lines per chapter]
@@ -331,6 +331,7 @@ export async function writeStoryFilm(idea, channel, options, ctx) {
 
   let cost = 0, tokensIn = 0, tokensOut = 0;
   const track = async (usage, kind, m = model) => {
+    if (isFree()) m = "opencode-free";  // the free system: OpenCode's free models, $0
     const [pi, po] = PRICES[m];
     cost += ((usage.input_tokens || 0) * pi + (usage.output_tokens || 0) * po) / 1e6;
     tokensIn += usage.input_tokens || 0; tokensOut += usage.output_tokens || 0;
@@ -403,7 +404,7 @@ export async function writeStoryFilm(idea, channel, options, ctx) {
       ...(campaign ? { campaign: { ...idea.ai.campaign, rule_check: (Array.isArray(meta.rule_check) ? meta.rule_check : []).slice(0, 30)
         .map((r) => ({ rule: String(r?.rule || "").slice(0, 200), ok: r?.ok !== false, note: String(r?.note || "").slice(0, 240) })) } } : {}) },
   });
-  return `${lines.length} lines, film checked on ${check.frames} frames · ${byOC ? (ocInfo?.film_by === "antigravity" ? "Antigravity (Gemini 3.6 Flash)" : `OpenCode + DeepSeek (${OPENCODE_MODEL})`) : model.replace("claude-", "Claude ").replace(/-(\d)-(\d)/, " $1.$2")} · $${cost.toFixed(2)}`;
+  return `${lines.length} lines, film checked on ${check.frames} frames · ${byOC ? (ocInfo?.film_by === "antigravity" ? "Antigravity (Gemini 3.6 Flash)" : isFree() ? "OpenCode free model ($0)" : `OpenCode + DeepSeek (${OPENCODE_MODEL})`) : model.replace("claude-", "Claude ").replace(/-(\d)-(\d)/, " $1.$2")} · $${cost.toFixed(2)}`;
 }
 
 // ---------- long videos: the story by one model, each chapter's film by another, in parallel ----------
@@ -482,6 +483,7 @@ async function writeLongStory(idea, channel, options, ctx) {
   const mascot = mascotKey && CHARACTERS[mascotKey] ? { key: mascotKey, ...CHARACTERS[mascotKey] } : null;
   let cost = 0;
   const track = async (usage, kind, model) => {
+    if (isFree()) model = "opencode-free";
     cost += priceOf(model, usage);
     await rest("POST", "ai_runs", "", { idea_id: idea.id, kind, model, prompt_tokens: (usage.input_tokens || 0) + (usage.cache_write || 0) + Math.round((usage.cache_read || 0) * 0.1),
       completion_tokens: usage.output_tokens || 0, ok: true }).catch((e) => log(`ai_runs: ${e.message}`));

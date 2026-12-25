@@ -23,7 +23,7 @@ const LANG_NAMES = { en: "English", fr: "French", ar: "Modern Standard Arabic (�
 export const ILLUSTRATED_LENGTHS = { doc10: [1850, 5], doc14: [2600, 6], doc20: [3700, 8], doc25: [4600, 10] };
 const HOOK_LINES = 12;
 const INTRO = { fr: "Introduction", en: "Introduction", ar: "مقدمة", es: "Introducción", de: "Einleitung" };  // the first minute: 12 short lines of about 5 s
-const PRICES = { "claude-sonnet-5-5": [2, 10], "deepseek-flash": [0.15, 0.6] };
+const PRICES = { "opencode-free": [0, 0], "claude-sonnet-5-5": [2, 10], "deepseek-flash": [0.15, 0.6] };
 
 // the look of every painting, and the channel's character (a little different from the stick figures it was inspired by)
 const STYLE = "Hand-painted storybook illustration for a history documentary: soft watercolor and gouache textures, clean dark ink outlines, " +
@@ -313,6 +313,7 @@ export async function writeIllustrated(idea, channel, options, ctx) {
 
   let cost = 0;
   const track = async (usage, kind, model) => {
+    if (isFree()) model = "opencode-free";
     const [pi, po] = PRICES[model] || PRICES["deepseek-flash"];
     cost += ((usage.input_tokens || 0) * pi + (usage.output_tokens || 0) * po) / 1e6;
     await rest("POST", "ai_runs", "", { idea_id: idea.id, kind, model, prompt_tokens: usage.input_tokens || 0, completion_tokens: usage.output_tokens || 0, ok: true }).catch(() => {});

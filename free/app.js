@@ -36,7 +36,7 @@ async function load() {
   const pubs = jobIds.length ? (await sb.from("publish_queue").select("render_job_id,status,youtube_video_id,slot_at").eq("method", "youtube").in("render_job_id", jobIds)).data || [] : [];
   const ahead = (await sb.from("publish_queue").select("channel_id").eq("method", "youtube").in("status", ["queued", "scheduled", "uploading"])).data || [];
   const ideaIds = orders.data.map((o) => o.idea_id).filter(Boolean);
-  const spend = ideaIds.length ? (await sb.from("ai_runs").select("model,prompt_tokens,completion_tokens").in("idea_id", ideaIds.slice(0, 100)).gt("prompt_tokens", 0)).data || [] : [];
+  const spend = ideaIds.length ? (await sb.from("ai_runs").select("model,prompt_tokens,completion_tokens").in("idea_id", ideaIds.slice(0, 100)).gt("prompt_tokens", 0).neq("model", "opencode-free")).data || [] : [];
   data = { fc: fc.data, ch: Object.fromEntries(ch.data.map((c) => [c.id, c])), wins: wins.data, orders: orders.data,
     runs: Object.fromEntries(runs.map((r) => [r.id, r])), pubs: Object.fromEntries(pubs.map((p) => [p.render_job_id, p])),
     ahead: ahead.reduce((m, r) => ((m[r.channel_id] = (m[r.channel_id] || 0) + 1), m), {}), paidCalls: spend.length };

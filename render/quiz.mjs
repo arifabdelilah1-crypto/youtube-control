@@ -15,7 +15,7 @@ const URL_ = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
 const LANG_NAMES = { en: "English", fr: "French", ar: "Modern Standard Arabic (فصحى, never Darija or another dialect)", es: "Spanish", de: "German" };
-const PRICES = { "claude-sonnet-5-5": [2, 10], "deepseek-flash": [0.15, 0.6] };
+const PRICES = { "opencode-free": [0, 0], "claude-sonnet-5-5": [2, 10], "deepseek-flash": [0.15, 0.6] };
 // how the narrator says it, per language
 const WORDS = {
   fr: { q: "Question", or: "ou", answer: "Réponse :", count: (n) => `${n} QUESTIONS` },
@@ -95,6 +95,7 @@ export async function writeQuiz(idea, channel, options, ctx) {
   if (!dsKey && !keys.key) throw new Error("Neither DeepSeek nor Claude is set up: add DEEPSEEK_API_KEY or ANTHROPIC_API_KEY in Supabase Edge Function secrets.");
   let cost = 0;
   const track = async (usage, kind, model) => {
+    if (isFree()) model = "opencode-free";
     const [pi, po] = PRICES[model] || PRICES["deepseek-flash"];
     cost += ((usage.input_tokens || 0) * pi + (usage.output_tokens || 0) * po) / 1e6;
     await rest("POST", "ai_runs", "", { idea_id: idea.id, kind, model, prompt_tokens: usage.input_tokens || 0, completion_tokens: usage.output_tokens || 0, ok: true }).catch(() => {});
