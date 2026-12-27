@@ -8,7 +8,7 @@ import { freeJson } from "../render/freellm.mjs";
 
 const URL_ = process.env.SUPABASE_URL, KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
-const MAX_ACTIVE = Number(process.env.FREE_MAX_ACTIVE || 6), MAX_NEW = Number(process.env.FREE_MAX_NEW || 8);
+const MAX_ACTIVE = Number(process.env.FREE_MAX_ACTIVE || 10), MAX_NEW = Number(process.env.FREE_MAX_NEW || 8);
 const ONLY = process.env.FREE_ONLY_CHANNEL || "";      // a manual run for one channel
 const COUNT = Number(process.env.FREE_COUNT || 0);     // ... and how many videos (0 = what its buffer needs)
 const FORMAT = process.env.FREE_FORMAT || "";          // ... in one format
