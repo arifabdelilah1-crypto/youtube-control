@@ -175,7 +175,11 @@ function authView() {
     const { error } = await sb.auth.signInWithPassword({ email: f.get("email"), password: f.get("password") });
     if (error) $("#autherr").textContent = error.message; else boot();
   });
-  $("#google").addEventListener("click", () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } }));
+  // Google comes back to the site's main address (the one Supabase allows); a one-line hop there sends the sign-in on to /free/
+  $("#google").addEventListener("click", () => {
+    try { localStorage.setItem("yt-free-return", String(Date.now())); } catch { /* private mode */ }
+    sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname.replace(/free\/?(index\.html)?$/, ""), queryParams: { prompt: "select_account" } } });
+  });
 }
 
 async function boot() {
