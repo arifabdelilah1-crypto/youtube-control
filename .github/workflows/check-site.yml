@@ -1,0 +1,10 @@
+# Checks from outside that the dashboards answer (DNS + HTTP)
+name: Check site
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for h in arifabdelilah1-crypto.github.io; do echo "== dig $h"; dig +short $h A; dig +short @1.1.1.1 $h A; dig +short @8.8.8.8 $h A; done
+          for u in https://arifabdelilah1-crypto.github.io/youtube-control/ https://arifabdelilah1-crypto.github.io/youtube-control/free/ https://arifabdelilah1-crypto.github.io/youtube-control/free/app.js; do echo "== $u $(curl -s -o /dev/null -w '%{http_code} %{remote_ip}' $u)"; done
