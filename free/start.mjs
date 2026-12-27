@@ -76,8 +76,9 @@ async function main() {
   }
 
   // 2. plan
-  const fcs = await rest("GET", `free_channels?${ONLY ? `channel_id=eq.${ONLY}` : "enabled=eq.true"}&select=*`);
-  let budget = MAX_NEW;
+  // ONLY = one channel id, or "all" = every enabled channel gets COUNT new videos now
+  const fcs = await rest("GET", `free_channels?${ONLY && ONLY !== "all" ? `channel_id=eq.${ONLY}` : "enabled=eq.true"}&select=*`);
+  let budget = COUNT > 0 ? Math.max(MAX_NEW, fcs.length * COUNT) : MAX_NEW;
   for (const fc of fcs) {
     if (budget <= 0) break;
     const ch = (await rest("GET", `channels?id=eq.${fc.channel_id}&select=id,title,network_name,video_style`))[0];

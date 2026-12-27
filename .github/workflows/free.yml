@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       channel_id:
-        description: "One channel only (empty = every enabled channel)"
+        description: "One channel id, or all (empty = every enabled channel, by its buffer)"
         default: ""
       count:
         description: "How many videos for that channel (0 = what its buffer needs)"
